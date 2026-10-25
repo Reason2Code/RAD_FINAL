@@ -12,15 +12,20 @@
 #### Slide Visual Content
 * **Header**: Development Methodology & Approach
 * **Subtitle**: Satzinger Chapter 1 Iterative Framework Adapted for Cloud Kitchens
-* **Bullet Points**:
+* **Key Points**:
   * **Framework**: Iterative Unified Process (UP) with Agile Scrum Sprint Discipline.
   * **Pedagogical Alignment**: Modeled on the textbook's 6-iteration RMO Tradeshow System.
   * **Full SDLC Cycles in Every Iteration**:
-    * Requirements Discovery $\rightarrow$ Analysis $\rightarrow$ 3-Layer Design $\rightarrow$ Construction $\rightarrow$ Post-Condition Testing $\rightarrow$ Deployment.
+    * Requirements $\rightarrow$ Analysis $\rightarrow$ 3-Layer Design $\rightarrow$ Coding $\rightarrow$ Testing $\rightarrow$ Review.
   * **Why It Fits SaigonBite**:
-    * High operational interdependence between Customers, Cloud Kitchens, and Shippers.
-    * Eliminates late-stage integration failures through early, testable vertical slices.
-* **Graphic/Diagram**: Mini-flowchart showing iterative cycle (Requirements $\rightarrow$ Analysis $\rightarrow$ Design $\rightarrow$ Code $\rightarrow$ Test).
+    * Interdependence between Customers, Kitchen Hubs, and Shippers verified in early slices.
+    * Eliminates late-stage integration failures through early, testable vertical increments.
+
+```mermaid
+flowchart LR
+    A["Requirements"] --> B["UML Analysis"] --> C["3-Layer Design"] --> D["Coding"] --> E["Pytest Tests"] --> F["Review"]
+    F -.->|"Feedback"| A
+```
 
 #### Spoken Script (~45 seconds)
 > *"Hello Mr. Trung Pham and fellow classmates. I am [Your Full Name], Student ID [Your ID], serving as the Fulfillment Operations and Planning Lead for SaigonBite.*
@@ -38,13 +43,21 @@
 #### Slide Visual Content
 * **Header**: Six-Iteration Project Roadmap
 * **Subtitle**: 1-to-1 Mapping of Our Team's 6 Selected Primary Use Cases
-* **Roadmap Table**:
-  * **Iteration 1**: Inception, Shared DB Contracts & Customer Onboarding (**UC #1** — Member 1).
-  * **Iteration 2**: Virtual Brands & Menu Catalog Management (**UC #14** — Member 3).
-  * **Iteration 3**: Cart Pricing Engine, Vouchers & Order Placement (**UC #3** — Member 1).
-  * **Iteration 4**: Kitchen Fulfillment, Hub Throttling & Order Prep (**UC #8** — Member 2).
-  * **Iteration 5**: Shipper Dispatch, Real-Time Delivery & COD Reconciliation (**UC #10** — Member 2).
-  * **Iteration 6**: Managerial Analytics, System Hardening & Release v1.0.0 (**UC #16** — Member 3).
+* **Roadmap Diagram**:
+
+```mermaid
+flowchart LR
+    classDef m1 fill:#1e3a8a,stroke:#60a5fa,stroke-width:1px,color:#fff;
+    classDef m2 fill:#064e3b,stroke:#34d399,stroke-width:1px,color:#fff;
+    classDef m3 fill:#701a75,stroke:#f472b6,stroke-width:1px,color:#fff;
+
+    IT1["It. 1: UC #1 (M1)<br>Customer Onboard"]:::m1 --> IT2["It. 2: UC #14 (M3)<br>Catalog & Menus"]:::m3
+    IT2 --> IT3["It. 3: UC #3 (M1)<br>Place Order"]:::m1
+    IT3 --> IT4["It. 4: UC #8 (M2)<br>Kitchen Prep"]:::m2
+    IT4 --> IT5["It. 5: UC #10 (M2)<br>Shipper Delivery"]:::m2
+    IT5 --> IT6["It. 6: UC #16 (M3)<br>Mgmt Reports"]:::m3
+```
+
 * **Callout Box**: *"Each iteration delivers one complete vertical slice owned by an individual member, ensuring 100% accountability."*
 
 #### Spoken Script (~55 seconds)
@@ -64,14 +77,17 @@
 
 #### Slide Visual Content
 * **Header**: Iteration 1 — Detailed Six-Day Sprint Plan
-* **Subtitle**: Textbook Chapter 1 Approach: Who Does What Each Day (UC #1)
-* **Timeline Grid (Days 1 to 6)**:
-  * **Day 1 (Inception & Setup)**: M1 defines customer rules; M2 sets up 3-layer repo & Order Lifecycle enums; M3 authors DDL schema & HCMC seed data.
-  * **Day 2 (Requirements Analysis)**: M1 writes UC #1 description & SSD; M2 draws onboarding Activity Diagram & State Machine; M3 models DMCD & CRUD matrix.
-  * **Day 3 (3-Layer Design)**: M1 wireframes registration UI & CRC cards; M2 models Design Sequence Diagram (DSD); M3 drafts 3-layer DCD & DB mapping.
-  * **Day 4 (Implementation)**: M1 codes UI templates & Controllers; M2 implements Domain Entities & validation services; M3 implements Data Access Repositories.
-  * **Day 5 (Testing & Verification)**: M1 defines post-condition test specs; M2 writes & runs automated pytest suites; M3 verifies database relational integrity.
-  * **Day 6 (Integration & Review)**: Team executes end-to-end demo, conducts sprint retrospective, and tags milestone.
+* **Subtitle**: Textbook Chapter 1 Approach: Daily Progression for UC #1
+* **Daily Plan Diagram**:
+
+```mermaid
+flowchart TD
+    D1["Day 1: Inception & Shared Contracts (Schema & Enums)"] --> D2["Day 2: Analysis (Fully Developed UC #1 & Activity Diagram)"]
+    D2 --> D3["Day 3: 3-Layer Design (Figma Wireframes, CRC & Sequence Diagram)"]
+    D3 --> D4["Day 4: Implementation (UI Views, Controller, Domain & Repositories)"]
+    D4 --> D5["Day 5: Verification (Pytest Post-Condition Automation)"]
+    D5 --> D6["Day 6: Subsystem Demo, Retrospective & Milestone Tag"]
+```
 
 #### Spoken Script (~55 seconds)
 > *"Following the strict textbook Chapter 1 approach, we plan our first development sprint—Iteration 1—over a focused six-day schedule.*

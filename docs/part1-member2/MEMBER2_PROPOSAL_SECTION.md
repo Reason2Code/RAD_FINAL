@@ -15,30 +15,45 @@
 To engineer the SaigonBite Online Food Delivery Hub Platform (OFDH), the project adopts an **Iterative and Incremental Software Development Lifecycle (SDLC)**, drawing on the **Unified Process (UP)** discipline and time-boxed sprint structures from **Agile Scrum**. This approach strictly reflects the pedagogical model taught in Chapter 1 of *Systems Analysis and Design in a Changing World* (Satzinger, Jackson, & Burd), specifically mirroring the 6-iteration framework of the RMO Tradeshow System.
 
 Instead of deferring coding and testing until a protracted analysis and design phase concludes (as in traditional Waterfall), the SaigonBite system is developed across **six incremental iterations**. Within each iteration, the cross-functional team completes a full mini-cycle across the core SDLC disciplines:
-1. **Requirements Discovery**: Elicitation and formalization of user stories and use case descriptions from the client narrative.
-2. **Analysis Modeling**: Construction of UML Activity Diagrams, System Sequence Diagrams (SSDs), and Domain State Machine Diagrams.
-3. **3-Layer Architectural Design**: Specification of Presentation, Controller, Domain, and Data Access layers via 3-layer Design Class Diagrams (DCDs), interaction sequence diagrams, and CRC cards.
-4. **Physical Implementation**: Construction of UI wireframes/Figma prototypes, domain entities, persistence services, and relational database tables.
-5. **Verification & Testing**: Formulation and automated execution of test suites directly derived from use case post-conditions (`pytest`).
-6. **Milestone Review & Deployment**: Demonstration of an executable vertical increment and team sprint retrospection.
 
-```text
-SDLC Discipline Execution in Each Iteration:
-┌─────────────────────────┐     ┌────────────────────────┐
-│ 1. Requirements Capture │ ──> │ 2. UML Analysis Models │
-│    & User Stories       │     │    (Activity, SSD, SM) │
-└─────────────────────────┘     └────────────────────────┘
-                                             │
-┌─────────────────────────┐                  ▼
-│ 4. Physical Coding &    │ <── ┌────────────────────────┐
-│    UI Wireframing       │     │ 3. 3-Layer Design      │
-└─────────────────────────┘     │    (DCDs, CRC, DSDs)   │
-             │                  └────────────────────────┘
-             ▼
-┌─────────────────────────┐     ┌────────────────────────┐
-│ 5. Post-Condition Tests │ ──> │ 6. Working Increment   │
-│    (Pytest Execution)   │     │    & Sprint Review     │
-└─────────────────────────┘     └────────────────────────┘
+```mermaid
+flowchart TD
+    classDef step fill:#1e293b,stroke:#3b82f6,stroke-width:2px,color:#f8fafc;
+    classDef test fill:#064e3b,stroke:#10b981,stroke-width:2px,color:#f8fafc;
+    classDef review fill:#78350f,stroke:#f59e0b,stroke-width:2px,color:#f8fafc;
+
+    A["1. Requirements Discovery<br>(User Stories & Client Q&A)"]:::step --> B["2. Analysis Modeling<br>(Activity Diagrams & SSDs)"]:::step
+    B --> C["3. 3-Layer Design<br>(DCDs, CRC Cards & DSDs)"]:::step
+    C --> D["4. Construction & UI<br>(Figma, Controllers & Domain)"]:::step
+    D --> E["5. Verification & Testing<br>(Pytest Post-Condition Suites)"]:::test
+    E --> F["6. Working Increment Review<br>(Demo, Retrospective & Release)"]:::review
+    F -.->|"Feedback Loop to Next Iteration"| A
+```
+
+```mermaid
+flowchart TB
+    subgraph WF ["WATERFALL MODEL: High Risk, Late Integration"]
+        direction LR
+        W1["All Requirements<br>(Month 1)"] --> W2["All Architecture<br>(Month 2)"]
+        W2 --> W3["All Coding<br>(Month 3)"]
+        W3 --> W4["Late Testing & Integration<br>(Month 4 — Crisis Zone)"]
+        classDef wfStyle fill:#450a0a,stroke:#ef4444,stroke-width:2px,color:#fef2f2;
+        class W1,W2,W3,W4 wfStyle;
+    end
+
+    subgraph IT ["ITERATIVE UP: Low Risk, Continuous Verification"]
+        direction TB
+        subgraph Sprints ["6 Parallel / Incremental Sprints"]
+            direction LR
+            I1["It. 1: Customer (UC 1)"] --> I2["It. 2: Catalog (UC 14)"]
+            I2 --> I3["It. 3: Ordering (UC 3)"]
+            I3 --> I4["It. 4: Kitchen (UC 8)"]
+            I4 --> I5["It. 5: Shipper (UC 10)"]
+            I5 --> I6["It. 6: Reports (UC 16)"]
+        end
+        classDef itStyle fill:#064e3b,stroke:#10b981,stroke-width:2px,color:#f0fdf4;
+        class I1,I2,I3,I4,I5,I6 itStyle;
+    end
 ```
 
 ### 2.1.2 Methodological Justification for SaigonBite Cloud Kitchens
@@ -62,6 +77,41 @@ The choice of an iterative UP lifecycle is governed by the operating characteris
 
 Per the course specification for a 3-student team (*"Each student selects exactly 2 main use cases: a team of 3 has 6"*), our team focuses on **exactly 6 primary use cases**. The project organizes these 6 use cases into **six cohesive iterations**, creating a direct **1-to-1 relationship** between iterations and verified use case vertical slices:
 
+```mermaid
+flowchart TD
+    classDef m1 fill:#1e3a8a,stroke:#60a5fa,stroke-width:2px,color:#ffffff;
+    classDef m2 fill:#064e3b,stroke:#34d399,stroke-width:2px,color:#ffffff;
+    classDef m3 fill:#701a75,stroke:#f472b6,stroke-width:2px,color:#ffffff;
+    classDef contract fill:#1e293b,stroke:#94a3b8,stroke-dasharray: 5 5,stroke-width:2px,color:#f8fafc;
+
+    subgraph Baseline ["Shared Day-1 Foundation Contracts"]
+        C1["Relational Schema DDL: 01_init_schema.sql<br>Lifecycle Enums: PLACED → CONFIRMED → PREPARING → READY → DELIVERING → DELIVERED"]:::contract
+    end
+
+    subgraph Pipeline ["Sequential 6-Iteration Delivery Pipeline"]
+        direction TB
+
+        IT1["Iteration 1: Customer Onboarding (UC #1)<br>• Lead: Member 1<br>• Local Phone OTP & Tourist Passport Registration<br>• Address CRUD & Default Geocoding"]:::m1
+        
+        IT2["Iteration 2: Catalog & Menus (UC #14)<br>• Lead: Member 3<br>• Multi-Brand Cloud Kitchen Catalog CRUD<br>• Dish Options, Pricing & Real-Time Availability"]:::m3
+
+        IT3["Iteration 3: Ordering & Pricing (UC #3)<br>• Lead: Member 1<br>• Multi-Brand Cart Calculation & Delivery Tier Fee<br>• Single-Voucher Deduction & Order Creation (PLACED)"]:::m1
+
+        IT4["Iteration 4: Kitchen Fulfillment (UC #8)<br>• Lead: Member 2 (YOU)<br>• Active Capacity Throttling & Priority KDS Display<br>• Multi-Station Sync & Status Transition (READY)"]:::m2
+
+        IT5["Iteration 5: Shipper Delivery (UC #10)<br>• Lead: Member 2 (YOU)<br>• Shipper Pickup, GPS Dispatch & Transit Navigation<br>• Cash-on-Delivery (COD) Reconciliation & FAILED_DELIVERY"]:::m2
+
+        IT6["Iteration 6: Analytics & Hardening (UC #16)<br>• Lead: Member 3<br>• Managerial Reports (Sales, Hub Capacity & Shipper Times)<br>• Cross-Subsystem Integration & GitHub Release v1.0.0"]:::m3
+    end
+
+    Baseline --> IT1
+    IT1 -->|"Customer Profile & Address"| IT3
+    IT2 -->|"Active Menus & Dishes"| IT3
+    IT3 -->|"Order Placed (PLACED)"| IT4
+    IT4 -->|"Order Ready (READY)"| IT5
+    IT5 -->|"Delivery Completion Logs"| IT6
+```
+
 | Iteration | Target Use Case & Focus | User Story Mapped | Milestone Deliverables | Lead Member |
 | :---: | :--- | :--- | :--- | :---: |
 | **Iteration 1**<br>*(6-Day Sprint)* | **Inception & Customer Onboarding**<br>**UC #1**: Register customer (local or tourist) and manage addresses (CRUD) | **US-01**: As a customer (local resident or foreign tourist), I want to create an account and manage delivery addresses so that I can order food quickly. | • Day-1 DDL schema script (`01_init_schema.sql`).<br>• Initial HCMC mock seed data (`02_seed_saigonbite_data.sql`).<br>• Customer & Address domain entities & controllers.<br>• Automated test suite for dual registration (phone regex & passport). | **Member 1** (Lead)<br>Member 2<br>Member 3 |
@@ -76,6 +126,54 @@ Per the course specification for a 3-student team (*"Each student selects exactl
 ## 2.3 Detailed Day-by-Day Plan for Iteration 1 (Textbook 6-Day Approach)
 
 Following the pedagogical model of Chapter 1 of *Systems Analysis and Design in a Changing World*, Iteration 1 is planned as a focused **six-day sprint** (Day 1 through Day 6). The sprint implements the platform's architectural foundation and a verified customer onboarding vertical slice (UC #1).
+
+```mermaid
+flowchart TD
+    classDef dayBox fill:#1e293b,stroke:#3b82f6,stroke-width:2px,color:#ffffff;
+    classDef converge fill:#064e3b,stroke:#10b981,stroke-width:2px,color:#ffffff;
+
+    D1["Day 1: Inception & Environment<br>• M1: Local/Tourist Validation Rules<br>• M2: 3-Layer Structure & Order State Enum<br>• M3: SQL DDL Schema & HCMC Mock Seeds"]:::dayBox --> D2["Day 2: Requirements Analysis<br>• M1: Fully Developed UC #1 & SSD<br>• M2: Dual-Path Onboarding Activity Diagram<br>• M3: Domain Model Class Diagram & CRUD Matrix"]:::dayBox
+
+    D2 --> D3["Day 3: 3-Layer Architectural Design<br>• M1: Figma Wireframes & CRC Cards<br>• M2: Design Sequence Diagram (DSD)<br>• M3: 3-Layer Design Class Diagram (DCD)"]:::dayBox
+
+    D3 --> D4["Day 4: Vertical Slice Implementation<br>• M1: Presentation UI Templates & Controller<br>• M2: Domain Entities & Validation Services<br>• M3: Parameterized Repositories & SQL Layer"]:::dayBox
+
+    D4 --> D5["Day 5: Verification & Automated Testing<br>• M1: Post-Condition Test Specification<br>• M2: Automated Pytest Suites (test_customer)<br>• M3: Database Relational Integrity Tests"]:::dayBox
+
+    D5 --> D6["Day 6: Subsystem Integration & Review<br>• M1: Live Customer Registration Demo<br>• M2: Sprint Retrospective & Git Tagging<br>• M3: Final Schema Audit & Proposal Appendix"]:::converge
+```
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor Customer as Customer (Local/Tourist)
+    participant View as RegisterView (Presentation)
+    participant Ctrl as CustomerController (Controller)
+    participant Svc as CustomerRegistrationService (Domain)
+    participant Repo as CustomerRepository (Data Access)
+    participant DB as SQLite / MySQL Database (Persistence)
+
+    Customer ->> View: Enters phone/passport, name & address
+    View ->> Ctrl: postRegisterCustomer(requestData)
+    Ctrl ->> Svc: registerCustomer(name, phone, passport, addressData)
+    
+    critical Validation Checks
+        Svc ->> Svc: validatePhoneRegexOrPassport()
+        Svc ->> Repo: checkExistingPhone(phone)
+        Repo ->> DB: SELECT count(*) FROM customers WHERE phone = ?
+        DB -->> Repo: 0 (No duplicate)
+        Repo -->> Svc: false
+    end
+
+    Svc ->> Svc: create Customer & Address entities
+    Svc ->> Repo: saveCustomerWithAddress(customer, address)
+    Repo ->> DB: INSERT INTO customers (...); INSERT INTO addresses (...)
+    DB -->> Repo: Success (customer_id = 101)
+    Repo -->> Svc: CustomerRecord
+    Svc -->> Ctrl: RegistrationResult(SUCCESS, customer_id)
+    Ctrl -->> View: HTTP 201 Created / Redirect to Profile
+    View -->> Customer: Display registration success & address card
+```
 
 ### Day 1: Project Inception, Environment Setup & Shared Data Contracts
 * **Goal**: Establish the engineering repository and freeze shared architectural contracts.
@@ -116,6 +214,39 @@ Following the pedagogical model of Chapter 1 of *Systems Analysis and Design in 
 ---
 
 ## 2.4 Top 5 Project Risks and Mitigation Strategies
+
+```mermaid
+flowchart TD
+    classDef check fill:#1e293b,stroke:#3b82f6,stroke-width:2px,color:#ffffff;
+    classDef throttle fill:#7c2d12,stroke:#ef4444,stroke-width:2px,color:#ffffff;
+    classDef ok fill:#064e3b,stroke:#10b981,stroke-width:2px,color:#ffffff;
+
+    A["Customer Submits Order (UC #3)"] --> B{"Check Active Tickets<br>at Assigned Hub"}:::check
+    
+    B -->|"Active Tickets ≥ 20<br>(Capacity 100%)"| C["AUTO-PAUSE INTAKE<br>Flag Hub as Busy"]:::throttle
+    C --> D["Trigger Smart Routing Algorithm:<br>1. Identify adjacent hub (e.g. District 3)<br>2. Offer customer 'Quiet-Hub Discount'<br>3. Reroute order ticket"]:::throttle
+    
+    B -->|"Active Tickets < 20<br>(Capacity Available)"| E["CONFIRM ORDER<br>Transmit to KDS Queue (UC #8)"]:::ok
+```
+
+```mermaid
+flowchart TD
+    classDef step fill:#1e293b,stroke:#3b82f6,stroke-width:2px,color:#ffffff;
+    classDef decision fill:#78350f,stroke:#f59e0b,stroke-width:2px,color:#ffffff;
+    classDef success fill:#064e3b,stroke:#10b981,stroke-width:2px,color:#ffffff;
+    classDef fail fill:#450a0a,stroke:#ef4444,stroke-width:2px,color:#ffffff;
+
+    S1["Shipper Arrives at Destination Address"]:::step --> S2{"Customer Answers<br>Phone / Door?"}:::decision
+    
+    S2 -->|"Yes"| S3{"Payment Method"}:::decision
+    S3 -->|"Online Paid"| S4["Hand over food parcel<br>Mark Order DELIVERED"]:::success
+    S3 -->|"Cash on Delivery (COD)"| S5["Collect cash in VND<br>Update Shipper Digital Shift Ledger<br>Mark Order DELIVERED"]:::success
+
+    S2 -->|"No Response"| E1["Trigger 3-Call / 10-Minute Protocol:<br>1. Log 3 call attempts in driver app<br>2. Start 10-minute geofenced countdown"]:::step
+    E1 --> E2{"Customer Appears<br>Before Timer Expires?"}:::decision
+    E2 -->|"Yes"| S3
+    E2 -->|"No"| E3["Capture Geo-Tagged Photo<br>Transition Order to FAILED_DELIVERY<br>Return parcel to Hub Depot"]:::fail
+```
 
 The project risk register identifies five critical operational, technical, and process risks, evaluated by severity and paired with concrete technical mitigations:
 

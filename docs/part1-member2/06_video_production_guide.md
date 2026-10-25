@@ -11,7 +11,28 @@
 
 ---
 
-### 1. Recording Guidelines for All Team Members (Send to M1 & M3)
+### 1. Video Timeline Architecture (Mermaid Model)
+
+```mermaid
+flowchart LR
+    classDef title fill:#0f172a,stroke:#38bdf8,stroke-width:2px,color:#fff;
+    classDef m1 fill:#1e3a8a,stroke:#60a5fa,stroke-width:2px,color:#fff;
+    classDef m2 fill:#064e3b,stroke:#34d399,stroke-width:2px,color:#fff;
+    classDef m3 fill:#701a75,stroke:#f472b6,stroke-width:2px,color:#fff;
+    classDef outro fill:#0f172a,stroke:#f59e0b,stroke-width:2px,color:#fff;
+
+    T1["Title Card (8s)<br>SaigonBite OFDH<br>Team Roster & Roles"]:::title --> S1["Segment 1: Member 1 (~3m10s)<br>• System Vision & Problem<br>• Stakeholders & Actor Matrix<br>• Initial Assumptions & Q&A"]:::m1
+    
+    S1 --> S2["Segment 2: Member 2 (YOU) (~3m15s)<br>• SDLC (Iterative UP)<br>• 6-Iteration Roadmap (6 UCs)<br>• 6-Day Plan for Iteration 1<br>• Top 5 Project Risks"]:::m2
+
+    S2 --> S3["Segment 3: Member 3 (~3m10s)<br>• Business Process Diagram<br>• Deliverable Packaging<br>• Presentation Wrap-Up"]:::m3
+
+    S3 --> T2["Closing Card (10s)<br>Thank You & Q&A Sign-off<br>Total: ~9m50s (< 10 mins)"]:::outro
+```
+
+---
+
+### 2. Recording Guidelines for All Team Members (Send to M1 & M3)
 
 To ensure smooth stitching and a professional aesthetic, share these recording constraints with Member 1 and Member 3 before they record:
 
@@ -30,7 +51,7 @@ To ensure smooth stitching and a professional aesthetic, share these recording c
 
 ---
 
-### 2. Assembly & Editing Workflow (Step-by-Step for Member 2)
+### 3. Assembly & Editing Workflow (Step-by-Step for Member 2)
 
 Member 2 can use free/open-source tools such as **CapCut Desktop**, **DaVinci Resolve**, **OBS Studio**, or **Clipchamp** (built into Windows 11):
 
@@ -69,7 +90,7 @@ Member 2 can use free/open-source tools such as **CapCut Desktop**, **DaVinci Re
 
 ---
 
-### 3. Submission Verification Checklist
+### 4. Submission Verification Checklist
 
 * [ ] Total video duration is strictly **under 10 minutes** (e.g., 9:45).
 * [ ] All three members appear on webcam and speak clearly.
