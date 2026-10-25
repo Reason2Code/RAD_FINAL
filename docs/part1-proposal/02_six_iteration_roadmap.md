@@ -20,10 +20,6 @@ flowchart TD
     classDef m3 fill:#701a75,stroke:#f472b6,stroke-width:2px,color:#ffffff;
     classDef contract fill:#1e293b,stroke:#94a3b8,stroke-dasharray: 5 5,stroke-width:2px,color:#f8fafc;
 
-    subgraph Baseline ["Shared Day-1 Foundation Contracts"]
-        C1["Relational Schema DDL: 01_init_schema.sql<br>Lifecycle Enums: PLACED → CONFIRMED → PREPARING → READY → DELIVERING → DELIVERED"]:::contract
-    end
-
     subgraph Pipeline ["Sequential 6-Iteration Delivery Pipeline"]
         direction TB
 
@@ -33,15 +29,14 @@ flowchart TD
 
         IT3["Iteration 3: Ordering & Pricing (UC #3)<br>• Lead: Member 1<br>• Multi-Brand Cart Calculation & Delivery Tier Fee<br>• Single-Voucher Deduction & Order Creation (PLACED)"]:::m1
 
-        IT4["Iteration 4: Kitchen Fulfillment (UC #8)<br>• Lead: Member 2 (YOU)<br>• Active Capacity Throttling & Priority KDS Display<br>• Multi-Station Sync & Status Transition (READY)"]:::m2
+        IT4["Iteration 4: Kitchen Fulfillment (UC #8)<br>• Lead: Member 2 <br>• Active Capacity Throttling & Priority KDS Display<br>• Multi-Station Sync & Status Transition (READY)"]:::m2
 
-        IT5["Iteration 5: Shipper Delivery (UC #10)<br>• Lead: Member 2 (YOU)<br>• Shipper Pickup, GPS Dispatch & Transit Navigation<br>• Cash-on-Delivery (COD) Reconciliation & FAILED_DELIVERY"]:::m2
+        IT5["Iteration 5: Shipper Delivery (UC #10)<br>• Lead: Member 2 <br>• Shipper Pickup, GPS Dispatch & Transit Navigation<br>• Cash-on-Delivery (COD) Reconciliation & FAILED_DELIVERY"]:::m2
 
         IT6["Iteration 6: Analytics & Hardening (UC #16)<br>• Lead: Member 3<br>• Managerial Reports (Sales, Hub Capacity & Shipper Times)<br>• Cross-Subsystem Integration & GitHub Release v1.0.0"]:::m3
     end
 
-    Baseline --> IT1
-    IT1 -->|"Customer Profile & Address"| IT3
+    IT1 -->|"Customer Profile & Address"| IT2
     IT2 -->|"Active Menus & Dishes"| IT3
     IT3 -->|"Order Placed (PLACED)"| IT4
     IT4 -->|"Order Ready (READY)"| IT5
