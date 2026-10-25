@@ -1,4 +1,4 @@
-# Section 2.4: Top 5 Project Risks and Mitigation Strategies
+# Section 2.4: Top Project Risks and Mitigation Strategies
 
 **Author**: Member 2 (Fulfillment Operations Lead / Planning & Deployment Lead)  
 **Project**: SaigonBite — Online Food Delivery Hub Platform (OFDH)  
@@ -9,15 +9,15 @@
 
 ### 1. Risk Management Framework
 
-In accordance with SDLC best practices and iterative risk-driven development (Satzinger et al.), the SaigonBite project maintains an active Risk Management Log. Because SaigonBite operates as a multi-brand cloud kitchen with concurrent physical operations (cooking across virtual brands, shipper routing, cash collection), operational and architectural risks must be identified early and addressed through concrete technical mitigations.
+In accordance with SDLC best practices and iterative risk-driven development (Satzinger et al.), the SaigonBite project maintains an active Risk Management Log. Because SaigonBite operates as a multi-brand cloud kitchen with concurrent physical operations (cooking across virtual brands, shipper routing, cash collection, tourist onboarding, and external payment/map integrations), operational and architectural risks must be identified early and addressed through concrete technical mitigations.
 
-The matrix below evaluates the **Top 5 Project Risks** according to their **Probability (P)**, **Impact (I)** on project success, and detailed architectural/operational mitigation strategies.
+The risk matrix below maps directly to the official **Team Workbook** (`Backlog & Risks` sheet, Rows 28–34), incorporating the **System Vision** operational challenges and **System Actors** requirements.
 
 ---
 
 ### 2. Operational Mitigation Workflows (Mermaid Models)
 
-#### A. Mitigation for RSK-01: Peak-Hour Kitchen Overload & Throttling
+#### A. Mitigation for R-01: Peak-Hour Kitchen Overload & Dynamic Throttling
 ```mermaid
 flowchart TD
     classDef check fill:#1e293b,stroke:#3b82f6,stroke-width:2px,color:#ffffff;
@@ -32,7 +32,7 @@ flowchart TD
     B -->|"Active Tickets < 20<br>(Capacity Available)"| E["CONFIRM ORDER<br>Transmit to KDS Queue (UC #8)"]:::ok
 ```
 
-#### B. Mitigation for RSK-03: Shipper Delivery Exception & COD Protocol
+#### B. Mitigation for R-03: Shipper Delivery Exception & COD Protocol
 ```mermaid
 flowchart TD
     classDef step fill:#1e293b,stroke:#3b82f6,stroke-width:2px,color:#ffffff;
@@ -54,15 +54,19 @@ flowchart TD
 
 ---
 
-### 3. Comprehensive Risk Evaluation Matrix
+### 3. Risk List Table (Workbook Layout)
 
-| Risk ID | Risk Category | Risk Description | Severity (P x I) | Concrete Mitigation Strategy | Assigned Owner |
-| :---: | :--- | :--- | :---: | :--- | :---: |
-| **RSK-01** | **Operational / Kitchen Fulfillment** | **Peak-Hour Kitchen Overload & Station Bottlenecks**<br>During lunch (11:30–13:00) and dinner (18:00–20:00) peaks, popular hubs (e.g., District 1) receive orders exceeding active capacity, causing 60+ min delays. | **HIGH**<br>*(Prob: High, Impact: High)* | **1. Active Capacity Throttling**: The system tracks active cooking tickets per hub; when a hub reaches threshold (20 tickets), it auto-pauses intake.<br>**2. Dynamic Re-routing & Incentive Pricing**: The platform detects nearby hubs with spare capacity (e.g., District 3) and offers customers a "quiet-hub discount".<br>**3. Implemented in Iteration 4 (UC #8)**. | **Member 2** (Fulfillment Lead) |
-| **RSK-02** | **Technical / Architectural** | **Multi-Brand Synchronization Failures within Single Hub**<br>A customer order combining items from multiple virtual brands (e.g., *Pho Saigon* + *Banh Mi Co Ba*) requires separate stations. Fast items get cold while slow items finish cooking. | **HIGH**<br>*(Prob: Med, Impact: High)* | **1. Synchronized Station Ticketing**: The Kitchen Display System (KDS) decomposes orders into station sub-tickets with staggered cooking start prompts.<br>**2. Unified Staging Area**: The order status only transitions to `READY` when all sub-tickets are packed into the master order bag.<br>**3. Implemented in UC #8 domain design**. | **Member 2** (Fulfillment Lead) |
-| **RSK-03** | **Fulfillment / Financial** | **Shipper Dispatch Exceptions & COD Discrepancies**<br>Shippers encounter unreachable customers, ambiguous hotel room addresses, or inclement weather. In cash-on-delivery (COD) orders, cash collection errors lead to accounting losses. | **HIGH**<br>*(Prob: High, Impact: Med)* | **1. Standardized `FAILED_DELIVERY` Workflow**: If customer is unreachable after 3 recorded calls and a 10-minute wait, the order transitions to `FAILED_DELIVERY` with a mandatory photo upload.<br>**2. Digital COD Shift Ledger**: Shippers must reconcile collected cash against total order values in the app before closing shift.<br>**3. Implemented in Iteration 5 (UC #10)**. | **Member 2** (Fulfillment Lead) |
-| **RSK-04** | **Functional / User Experience** | **Foreign Tourist Onboarding & Payment Rejection**<br>Foreign tourists visiting Ho Chi Minh City lack Vietnamese SIM cards (+84), cannot navigate Vietnamese-only menus, and experience credit card authorization declines via local gateways. | **MEDIUM**<br>*(Prob: Med, Impact: Med)* | **1. Dual Customer Registration Schema**: Specialized onboarding path in UC #1 requiring only Passport Number, Email, and Hotel Address/Room Number.<br>**2. Multi-Payment Fallbacks**: In addition to international Visa/Mastercard processing, tourists can select Cash-on-Delivery (COD) in VND upon hotel drop-off.<br>**3. Bilingual UI Catalogs**: English language toggle for menus in UC #14. | **Member 1** (Customer Lead) & **Member 3** |
-| **RSK-05** | **Engineering / SDLC Process** | **Database Schema Drift & Integration Deadlocks**<br>Three team members working in parallel on isolated vertical slices introduce conflicting database column names, foreign key definitions, or order status enums. | **HIGH**<br>*(Prob: Med, Impact: High)* | **1. Day-1 Schema Freezing**: Table schemas and foreign keys are locked in `01_init_schema.sql` before coding starts.<br>**2. Centralized Order State Enum**: Status transitions (`PLACED` $\rightarrow$ `CONFIRMED` $\rightarrow$ `PREPARING` $\rightarrow$ `READY` $\rightarrow$ `DELIVERING` $\rightarrow$ `DELIVERED`) are declared once in the domain model and strictly shared.<br>**3. Independent Test Mocking**: Members test controllers using isolated repository fixtures before merging. | **Member 2** (Planning Lead) & **Member 3** |
+*(Directly aligned with [`RAD_Sem01_2627_Team_Workbook_Template.xlsx`](file:///d:/COLLEGE/PTYC/final/assigment_sources/RAD_Sem01_2627_Team_Workbook_Template.xlsx), sheet: `Backlog & Risks`, Rows 28–34)*
+
+| ID | Risk description | Likelihood | Impact | Score | Owner (ID) | Status | Mitigation / lecturer comment |
+| :---: | :--- | :---: | :---: | :---: | :---: | :---: | :--- |
+| **R-01** | **Peak-Hour Kitchen Overload & Hub Workload Imbalance**: High demand during lunch and dinner peaks exceeds kitchen cooking capacity at popular hubs (e.g., District 1) while nearby hubs sit idle, causing long wait times, cold food, and customer cancellations. | High | High | **9** | **Member 2** | Open | Active kitchen capacity throttling (auto-pause order intake at 20 active tickets) and smart dynamic re-routing algorithm with quiet-hub discount incentives (UC #8 & UC #7). |
+| **R-02** | **Multi-Brand Kitchen Station Synchronization Delays**: Dishes in a single multi-brand order finish cooking at different times across virtual brand stations (e.g., Pho vs Banh Mi), leading to food quality degradation at the staging counter. | Medium | High | **6** | **Member 2** | Open | Kitchen Display System (KDS) generates synchronized station sub-tickets with staggered cooking start prompts; master order status transitions to READY only when all sub-tickets are packed (UC #8). |
+| **R-03** | **Shipper Delivery Exceptions & Manual COD Reconciliation Errors**: Shippers encounter unreachable customers, wrong hotel addresses, or inclement weather, alongside cash discrepancies during manual end-of-day COD handovers. | High | Medium | **6** | **Member 2** | Open | Standardized 3-call / 10-minute timeout protocol transitioning to FAILED_DELIVERY with photo proof; digital shift ledger in shipper mobile app requiring hub manager sign-off prior to shift close (UC #10). |
+| **R-04** | **In-Flight Menu Item Stockouts (Ingredient Depletion Mid-Order)**: Menu availability is not updated in real-time when kitchen ingredients run out, leading to customer orders placed for sold-out dishes and manual cancellation calls. | High | Medium | **6** | **Member 3** | Open | Kitchen staff real-time item toggle in UC #9 / UC #14 immediately disabling sold-out dishes across customer browsing (UC #2) and validating cart items before checkout (UC #3). |
+| **R-05** | **Foreign Tourist Onboarding & International Card Payment Failures**: Foreign tourists lack local (+84) phone numbers, face language barriers on menus, and experience foreign card authorization declines via local payment gateways. | Medium | High | **6** | **Member 1** | Open | Dual registration schema in UC #1 supporting Passport/Email and hotel delivery, bilingual menu display (UC #14), and Cash-on-Delivery (COD) payment fallback in VND. |
+| **R-06** | **External Maps API Outages & Inaccurate Distance/Fee Estimation**: Third-party Maps API latency, rate limiting, or network failure prevents accurate delivery radius validation and dynamic distance-based delivery fee pricing. | Medium | Medium | **4** | **Member 1** | Open | Cache district-to-hub distance lookup matrix in database; apply fallback fixed-tier delivery fee if external Maps API is unreachable during checkout (UC #3). |
+| **R-07** | **Database Schema Drift Across Parallel Vertical Slices**: Three team members developing in parallel introduce conflicting database column names, foreign keys, or order state lifecycle definitions. | Medium | High | **6** | **Member 2** | Open | Standardized initial DDL schema baseline, centralized order state lifecycle enum (PLACED $\rightarrow$ CONFIRMED $\rightarrow$ PREPARING $\rightarrow$ READY $\rightarrow$ DELIVERING $\rightarrow$ DELIVERED), and continuous automated pytest regression suites. |
 
 ---
 
