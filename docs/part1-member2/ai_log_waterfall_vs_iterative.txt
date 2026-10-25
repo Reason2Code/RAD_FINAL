@@ -16,10 +16,10 @@ PURPOSE: Conceptual clarification and defense stress-testing. Having already est
 TIMESTAMP: 2026-10-23T11:34:46+07:00
 
 FULL PROMPT:
-"why did we choose iterative over waterfall, explain in a bit more detail than you did in the markdown"
+"In our proposal draft, we chose an iterative model over waterfall for SaigonBite. Can you help me elaborate on the deeper technical and operational reasons beyond the summary points I've drafted? I want to make sure I have solid arguments ready for the lecturer defense."
 
 STUDENT INTENT:
-The student already understood the high-level decision to use Iterative development, but wanted to deepen the technical arguments beyond the initial proposal summary to prepare for instructor defense questions.
+The student drafted the initial methodology choice in their proposal section, but wanted to deepen their technical reasoning beyond basic summary points to prepare for instructor defense and Q&A.
 
 SUMMARY OF ASSISTANT RESPONSE:
 The assistant expanded on four deep operational drivers:
