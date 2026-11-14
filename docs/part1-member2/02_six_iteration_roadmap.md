@@ -22,24 +22,24 @@ flowchart TD
     subgraph Pipeline ["Sequential 6-Iteration Delivery Pipeline"]
         direction TB
 
-        IT1["Iteration 1: Customer Onboarding (UC #1)<br>• Lead: Member 1<br>• Local Phone OTP & Tourist Passport Registration<br>• Customer & Address DB Tables & Post-Condition Tests"]:::m1
+        IT1["<b>Iteration 1: Customer Onboarding (UC #1)</b><br>• Lead: Member 1<br>• Phone OTP & Tourist Passport<br>• Customer & Address Tables"]:::m1
         
-        IT2["Iteration 2: Catalog & Menus (UC #14)<br>• Lead: Member 3<br>• Virtual Brand & Menu Catalog CRUD<br>• Menu Tables, Real-Time Stockout Toggles & Tests"]:::m3
+        IT2["<b>Iteration 2: Catalog & Menus (UC #14)</b><br>• Lead: Member 3<br>• Brand & Menu Catalog CRUD<br>• Real-Time Stockout Toggles"]:::m3
 
-        IT3["Iteration 3: Ordering & Pricing (UC #3)<br>• Lead: Member 1<br>• Multi-Brand Cart Calculation & Delivery Tier Fee<br>• Voucher Deduction Engine, Order Tables & State (PLACED)"]:::m1
+        IT3["<b>Iteration 3: Ordering & Pricing (UC #3)</b><br>• Lead: Member 1<br>• Multi-Brand Cart & Delivery Fee<br>• Voucher Engine & Order Tables"]:::m1
 
-        IT4["Iteration 4: Kitchen Fulfillment (UC #8)<br>• Lead: Member 2 (YOU)<br>• Active Capacity Throttling & Priority KDS Display<br>• Multi-Station Sync & Status Transition (READY)"]:::m2
+        IT4["<b>Iteration 4: Kitchen Fulfillment (UC #8)</b><br>• Lead: Member 2 (YOU)<br>• Active Capacity Throttling<br>• Priority KDS & Station Sync"]:::m2
 
-        IT5["Iteration 5: Shipper Dispatch (UC #10)<br>• Lead: Member 2 (YOU)<br>• Shipper Pickup, GPS Dispatch & Transit Navigation<br>• Cash-on-Delivery (COD) Reconciliation & FAILED_DELIVERY"]:::m2
+        IT5["<b>Iteration 5: Shipper Dispatch (UC #10)</b><br>• Lead: Member 2 (YOU)<br>• GPS Routing & Auto-Dispatch<br>• COD Shift Reconciliation Ledger"]:::m2
 
-        IT6["Iteration 6: Analytics & Hardening (UC #16)<br>• Lead: Member 3<br>• Managerial Reports (Sales, Hub Capacity & Shipper Times)<br>• Cross-Subsystem Integration & GitHub Release v1.0.0"]:::m3
+        IT6["<b>Iteration 6: Analytics & Hardening (UC #16)</b><br>• Lead: Member 3<br>• Executive Performance Reports<br>• Final Integration & v1.0.0 Tag"]:::m3
     end
 
-    IT1 -->|"Customer Profile & Address"| IT3
-    IT2 -->|"Active Menus & Dishes"| IT3
-    IT3 -->|"Order Placed (PLACED)"| IT4
-    IT4 -->|"Order Ready (READY)"| IT5
-    IT5 -->|"Delivery Completion Logs"| IT6
+    IT1 -->|"Customer Baseline"| IT2
+    IT2 -->|"Menus & Catalog"| IT3
+    IT3 -->|"Order Placed"| IT4
+    IT4 -->|"Order Ready"| IT5
+    IT5 -->|"Delivery Logs"| IT6
 ```
 
 ---
@@ -50,7 +50,7 @@ flowchart TD
 
 | Iteration | Goal | User stories / use cases | Deliverables | Start | End | Status | Lecturer comment |
 | :---: | :--- | :--- | :--- | :---: | :---: | :---: | :---: |
-| **Iteration 1** | Inception, Environment Setup & Customer Onboarding | **UC #1**: Register customer (local or tourist) and manage addresses (CRUD)<br>*(US-01 — Lead: Member 1)* | • Customer & Address database schema tables (DDL) and sample test records<br>• Customer & Address domain entities and Controller API<br>• Customer registration UI (Local phone OTP & Tourist passport/hotel)<br>• Automated test suite for dual registration (phone regex & passport) | Week 1 (Day 1) | Week 1 (Day 6) | Completed | *(Lecturer feedback)* |
+| **Iteration 1** | Inception, Environment Setup & Customer Onboarding | **UC #1**: Register customer (local or tourist) and manage addresses (CRUD)<br>*(US-01 — Lead: Member 1)* | • Customer & Address relational DDL schema (designed Day 3, built Day 4) and test records<br>• Customer & Address domain entities and Controller API<br>• Customer registration UI (Local phone OTP & Tourist passport/hotel)<br>• Automated test suite for dual registration (phone regex & passport) | Week 1 (Day 1) | Week 1 (Day 6) | Completed | *(Lecturer feedback)* |
 | **Iteration 2** | Virtual Brand Catalog & Menu Management | **UC #14**: Manage brands and menu items (CRUD)<br>*(US-02 — Lead: Member 3)* | • Virtual Brand, Menu, and MenuItem database tables (DDL) & catalog seed records<br>• Brand, Menu, and MenuItem domain entities & DCDs<br>• Admin CRUD catalog management UI<br>• Automated test suite for menu item creation, updates, and soft deletes | Week 2 | Week 3 | Planned | *(Lecturer feedback)* |
 | **Iteration 3** | Pricing Engine, Vouchers & Order Placement | **UC #3**: Place an order (pricing, voucher deduction, payment selection)<br>*(US-03 — Lead: Member 1)* | • Order, OrderItem, and Voucher database tables (DDL)<br>• Cart and Pricing calculation domain services & voucher rule engine<br>• Multi-brand order placement UI with transparent price breakdown<br>• Automated post-condition test cases for pricing arithmetic and voucher bounds | Week 4 | Week 5 | Planned | *(Lecturer feedback)* |
 | **Iteration 4** | Kitchen Operations, Hub Throttling & Order Prep | **UC #8**: Prepare an order and mark it ready<br>*(US-04 — Lead: Member 2 / YOU)* | • Kitchen ticket queue & Hub capacity tracking database tables<br>• Kitchen Display System (KDS) presentation view<br>• Active order queue controller and kitchen capacity throttling guardrail<br>• Automated test suite verifying kitchen state transitions (CONFIRMED $\rightarrow$ PREPARING $\rightarrow$ READY) | Week 6 | Week 7 | Planned | *(Lecturer feedback)* |

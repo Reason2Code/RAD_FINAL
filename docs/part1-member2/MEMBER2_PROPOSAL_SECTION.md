@@ -60,24 +60,24 @@ flowchart TD
     subgraph Pipeline ["Sequential 6-Iteration Delivery Pipeline"]
         direction TB
 
-        IT1["Iteration 1: Customer Onboarding (UC #1)<br>• Lead: Member 1<br>• Local Phone OTP & Tourist Passport Registration<br>• Customer & Address DB Tables & Post-Condition Tests"]:::m1
+        IT1["<b>Iteration 1: Customer Onboarding (UC #1)</b><br>• Lead: Member 1<br>• Phone OTP & Tourist Passport<br>• Customer & Address Tables"]:::m1
         
-        IT2["Iteration 2: Catalog & Menus (UC #14)<br>• Lead: Member 3<br>• Virtual Brand & Menu Catalog CRUD<br>• Menu Tables, Real-Time Stockout Toggles & Tests"]:::m3
+        IT2["<b>Iteration 2: Catalog & Menus (UC #14)</b><br>• Lead: Member 3<br>• Brand & Menu Catalog CRUD<br>• Real-Time Stockout Toggles"]:::m3
 
-        IT3["Iteration 3: Ordering & Pricing (UC #3)<br>• Lead: Member 1<br>• Multi-Brand Cart Calculation & Delivery Tier Fee<br>• Voucher Deduction Engine, Order Tables & State (PLACED)"]:::m1
+        IT3["<b>Iteration 3: Ordering & Pricing (UC #3)</b><br>• Lead: Member 1<br>• Multi-Brand Cart & Delivery Fee<br>• Voucher Engine & Order Tables"]:::m1
 
-        IT4["Iteration 4: Kitchen Fulfillment (UC #8)<br>• Lead: Member 2 (YOU)<br>• Active Capacity Throttling & Priority KDS Display<br>• Multi-Station Sync & Status Transition (READY)"]:::m2
+        IT4["<b>Iteration 4: Kitchen Fulfillment (UC #8)</b><br>• Lead: Member 2 (YOU)<br>• Active Capacity Throttling<br>• Priority KDS & Station Sync"]:::m2
 
-        IT5["Iteration 5: Shipper Dispatch (UC #10)<br>• Lead: Member 2 (YOU)<br>• Shipper Pickup, GPS Dispatch & Transit Navigation<br>• Cash-on-Delivery (COD) Reconciliation & FAILED_DELIVERY"]:::m2
+        IT5["<b>Iteration 5: Shipper Dispatch (UC #10)</b><br>• Lead: Member 2 (YOU)<br>• GPS Routing & Auto-Dispatch<br>• COD Shift Reconciliation Ledger"]:::m2
 
-        IT6["Iteration 6: Analytics & Hardening (UC #16)<br>• Lead: Member 3<br>• Managerial Reports (Sales, Hub Capacity & Shipper Times)<br>• Cross-Subsystem Integration & GitHub Release v1.0.0"]:::m3
+        IT6["<b>Iteration 6: Analytics & Hardening (UC #16)</b><br>• Lead: Member 3<br>• Executive Performance Reports<br>• Final Integration & v1.0.0 Tag"]:::m3
     end
 
-    IT1 -->|"Customer Profile & Address"| IT3
-    IT2 -->|"Active Menus & Dishes"| IT3
-    IT3 -->|"Order Placed (PLACED)"| IT4
-    IT4 -->|"Order Ready (READY)"| IT5
-    IT5 -->|"Delivery Completion Logs"| IT6
+    IT1 -->|"Customer Profile"| IT3
+    IT2 -->|"Active Menus"| IT3
+    IT3 -->|"Order Placed"| IT4
+    IT4 -->|"Order Ready"| IT5
+    IT5 -->|"Delivery Logs"| IT6
 ```
 
 ### Roadmap Table (Workbook Layout)
@@ -97,19 +97,26 @@ flowchart TD
 ## 2.3 Detailed Day-by-Day Plan for Iteration 1 (Textbook 6-Day Approach)
 
 ```mermaid
-flowchart TD
+flowchart TB
     classDef dayBox fill:#1e293b,stroke:#3b82f6,stroke-width:2px,color:#ffffff;
-    classDef converge fill:#064e3b,stroke:#10b981,stroke-width:2px,color:#ffffff;
+    classDef testBox fill:#064e3b,stroke:#10b981,stroke-width:2px,color:#ffffff;
+    classDef releaseBox fill:#78350f,stroke:#f59e0b,stroke-width:2px,color:#ffffff;
 
-    D1["Day 1: Inception & Environment<br>• M1: Local/Tourist Validation Rules<br>• M2: 3-Layer Structure & Order State Enum<br>• M3: Customer/Address DB Schema & Mock Seeds"]:::dayBox --> D2["Day 2: Requirements Analysis<br>• M1: Fully Developed UC #1 & SSD<br>• M2: Dual-Path Onboarding Activity Diagram<br>• M3: Domain Model Class Diagram & CRUD Matrix"]:::dayBox
+    subgraph TopRow ["Phase 1: Inception, Analysis and Design (Days 1 to 3)"]
+        direction LR
+        D1["Day 1: Inception and Setup<br>• M1: Local vs. Tourist Rules<br>• M2: 3-Layer Project Scaffold<br>• M3: Sprint WBS and Backlog"]:::dayBox
+        --> D2["Day 2: UC 1 Analysis<br>• M1: Fully Developed UC 1 Specs<br>• M2: Dual-Path Activity Diag.<br>• M3: System Sequence Diag (SSD)"]:::dayBox
+        --> D3["Day 3: 3-Layer Design<br>• M1: Figma Registration UI<br>• M2: CRC Cards and 3-Layer DSD<br>• M3: Customer/Address DDL Design"]:::dayBox
+    end
 
-    D2 --> D3["Day 3: 3-Layer Architectural Design<br>• M1: Figma Wireframes & CRC Cards<br>• M2: Design Sequence Diagram (DSD)<br>• M3: 3-Layer Design Class Diagram (DCD)"]:::dayBox
+    subgraph BottomRow2 ["Phase 2: Construction, Testing and Review (Days 4 to 6)"]
+        direction LR
+        D4["Day 4: Implementation<br>• M1: UI Views and Controller<br>• M2: Domain Validation Service<br>• M3: CustomerRepository SQL"]:::dayBox
+        --> D5["Day 5: Verification (Pytest)<br>• M1: Post-Condition Test Specs<br>• M2: Automated Pytest Suites<br>• M3: Database Relational Tests"]:::testBox
+        --> D6["Day 6: Subsystem Demo<br>• M1: Live UC 1 Working Demo<br>• M2: Sprint Retrospective Log<br>• M3: Tagged Release (v0.1.0-it1)"]:::releaseBox
+    end
 
-    D3 --> D4["Day 4: Vertical Slice Implementation<br>• M1: Presentation UI Templates & Controller<br>• M2: Domain Entities & Validation Services<br>• M3: Parameterized Repositories & SQL Tables"]:::dayBox
-
-    D4 --> D5["Day 5: Verification & Automated Testing<br>• M1: Post-Condition Test Specification<br>• M2: Automated Pytest Suites (test_customer)<br>• M3: Database Relational Integrity Tests"]:::dayBox
-
-    D5 --> D6["Day 6: Subsystem Integration & Review<br>• M1: Live Customer Registration Demo<br>• M2: Sprint Retrospective & Git Tagging<br>• M3: Final Schema Audit & Proposal Appendix"]:::converge
+    TopRow ==> BottomRow2
 ```
 
 ### Day-by-Day Plan Table (Workbook Layout)
@@ -117,12 +124,12 @@ flowchart TD
 
 | Day | Task | Who (student IDs) | Output | Date | Done? | Notes | Lecturer comment |
 | :---: | :--- | :--- | :--- | :---: | :---: | :---: | :---: |
-| **Day 1** | Inception, environment setup, and baseline customer/address domain rules | M1, M2 [Your ID], M3 | 3-Layer directory structure, Customer & Address database schema tables, order state enums, initial mock seeds | Day 1 | Yes | Baseline established for parallel unblocked work | |
-| **Day 2** | Requirements analysis, use case elaboration, and SSD modeling for UC #1 | M1, M2 [Your ID], M3 | Fully developed UC #1 description, onboarding Activity Diagram, System Sequence Diagram (SSD) | Day 2 | Yes | Dual-path onboarding (Local Phone vs. Tourist Passport) | |
-| **Day 3** | 3-Layer architectural design, CRC cards, and interaction modeling | M1, M2 [Your ID], M3 | Figma wireframes, CRC cards, Design Sequence Diagram (DSD), 3-Layer Design Class Diagram (DCD) | Day 3 | Yes | Clean separation across View, Controller, Domain & Repositories | |
-| **Day 4** | Vertical slice implementation across 3 layers | M1, M2 [Your ID], M3 | Registration UI templates, CustomerController, Customer & Address domain entities, CustomerRepository & tables | Day 4 | Yes | Clean source code adhering to 3-layer architecture | |
-| **Day 5** | Verification & automated post-condition testing | M1, M2 [Your ID], M3 | Automated `pytest` suites (`test_customer.py`), database relational integrity tests, test execution logs | Day 5 | Yes | 100% test pass rate on post-conditions | |
-| **Day 6** | Subsystem integration, working slice demo, and sprint retrospective | M1, M2 [Your ID], M3 | Live registration demo, sprint review log, tagged Git milestone commit, Iteration 1 packaging | Day 6 | Yes | Retrospective completed; ready for Iteration 2 | |
+| **Day 1** | Inception, environment setup, 3-layer scaffold & customer onboarding domain rules | 524H0003 (M1), 524H0023 (M2), 524H0006 (M3) | 3-Layer directory structure, sprint WBS task backlog, order state enums, onboarding validation rules | Day 1 | Yes | Architectural foundation & sprint backlog established (no premature DB schema) | |
+| **Day 2** | Requirements analysis, use case elaboration, and SSD modeling for UC #1 | 524H0003 (M1), 524H0023 (M2), 524H0006 (M3) | Fully developed UC #1 description, onboarding Activity Diagram, System Sequence Diagram (SSD) | Day 2 | Yes | Dual-path onboarding (Local Phone vs. Tourist Passport) | |
+| **Day 3** | 3-Layer architectural design, CRC cards, and relational database schema design | 524H0003 (M1), 524H0023 (M2), 524H0006 (M3) | Figma wireframes, CRC cards, Design Sequence Diagram (DSD), Customer & Address relational DDL schema | Day 3 | Yes | Relational database schema designed after information requirements are set (Satzinger Ch. 1 Task II-2) | |
+| **Day 4** | Vertical slice implementation across 3 layers and database physical tables | 524H0003 (M1), 524H0023 (M2), 524H0006 (M3) | Registration UI templates, CustomerController, Customer & Address domain entities, CustomerRepository & SQLite tables with mock seeds | Day 4 | Yes | Clean source code adhering to 3-layer architecture with SQLite persistence | |
+| **Day 5** | Verification & automated post-condition testing | 524H0003 (M1), 524H0023 (M2), 524H0006 (M3) | Automated `pytest` suites (`test_customer.py`), database relational integrity tests, test execution logs | Day 5 | Yes | 100% test pass rate on post-conditions | |
+| **Day 6** | Subsystem integration, working slice demo, and sprint retrospective | 524H0003 (M1), 524H0023 (M2), 524H0006 (M3) | Live registration demo, sprint review log, tagged Git milestone commit (v0.1.0-it1), Iteration 1 packaging | Day 6 | Yes | Retrospective completed; working increment verified; ready for Iteration 2 | |
 
 ---
 

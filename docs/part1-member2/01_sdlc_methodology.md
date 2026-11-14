@@ -34,9 +34,9 @@ flowchart TD
 The table and visual model below contrast why a linear Waterfall model introduces catastrophic integration risks for SaigonBite, whereas an Iterative model guarantees early risk mitigation:
 
 ```mermaid
-flowchart TB
+flowchart TD
     subgraph WF ["WATERFALL MODEL: High Risk, Late Integration"]
-        direction LR
+        direction TB
         W1["All Requirements<br>(Month 1)"] --> W2["All Architecture<br>(Month 2)"]
         W2 --> W3["All Coding<br>(Month 3)"]
         W3 --> W4["Late Testing & Integration<br>(Month 4 — Crisis Zone)"]
@@ -46,14 +46,11 @@ flowchart TB
 
     subgraph IT ["ITERATIVE UP: Low Risk, Continuous Verification"]
         direction TB
-        subgraph Sprints ["6 Parallel / Incremental Sprints"]
-            direction LR
-            I1["It. 1: Customer (UC 1)"] --> I2["It. 2: Catalog (UC 14)"]
-            I2 --> I3["It. 3: Ordering (UC 3)"]
-            I3 --> I4["It. 4: Kitchen (UC 8)"]
-            I4 --> I5["It. 5: Shipper (UC 10)"]
-            I5 --> I6["It. 6: Reports (UC 16)"]
-        end
+        I1["It. 1: Customer (UC 1)"] --> I2["It. 2: Catalog (UC 14)"]
+        I2 --> I3["It. 3: Ordering (UC 3)"]
+        I3 --> I4["It. 4: Kitchen (UC 8)"]
+        I4 --> I5["It. 5: Shipper (UC 10)"]
+        I5 --> I6["It. 6: Reports (UC 16)"]
         classDef itStyle fill:#064e3b,stroke:#10b981,stroke-width:2px,color:#f0fdf4;
         class I1,I2,I3,I4,I5,I6 itStyle;
     end
