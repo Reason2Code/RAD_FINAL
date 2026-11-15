@@ -1,6 +1,6 @@
 # Section 2.1.7: Domain Model Class Diagram (DMD)
 
-**Author**: Member 3 (Phạm Nguyễn Khánh Đăng — `524H0006`) & Member 2 (`524H0023`)
+**Author**: Member 2 (`524H0023`)
 
 ---
 
