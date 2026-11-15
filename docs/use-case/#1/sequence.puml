@@ -1,0 +1,36 @@
+@startuml
+skinparam shadowing false
+title System Sequence Diagram - UC #1: Register Customer & Manage Addresses
+
+actor ":Customer" as Cust
+participant ":System" as Sys
+
+== Registration Flow ==
+Cust -> Sys : selectRegistrationType(customerType)
+activate Sys
+Sys --> Cust : registrationForm(fields, language)
+deactivate Sys
+
+Cust -> Sys : submitRegistration(fullName, contactIdentifier, password, extraInfo)
+activate Sys
+Sys --> Cust : otpChallengeSent(maskedContact)
+deactivate Sys
+
+Cust -> Sys : verifyOTP(otpCode)
+activate Sys
+Sys --> Cust : accountActivated(customerId, sessionToken)
+deactivate Sys
+
+== Address Management (Create / Update / Delete) ==
+Cust -> Sys : saveAddress(customerId, street, district, locationType, note, isDefault)
+activate Sys
+Sys --> Cust : addressSavedConfirmation(addressId, isWithinServiceZone)
+deactivate Sys
+
+opt Delete Address
+    Cust -> Sys : deleteAddress(customerId, addressId)
+    activate Sys
+    Sys --> Cust : addressArchivedConfirmation(addressId)
+    deactivate Sys
+end
+@enduml

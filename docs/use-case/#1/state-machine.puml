@@ -1,0 +1,26 @@
+@startuml
+skinparam shadowing false
+title State Machine Diagram - CustomerAccount Lifecycle
+
+[*] --> Unverified : submitRegistration()
+
+state Unverified {
+  [*] --> WaitingOTP
+  WaitingOTP --> WaitingOTP : resendOTP() [attempts < 3]
+}
+
+Unverified --> Active : verifyOTP() [otpValid]
+Unverified --> [*] : otpExpired / maxAttemptsExceeded
+
+state Active {
+  [*] --> ProfileIncomplete
+  ProfileIncomplete --> ReadyToOrder : addValidAddress() 
+  ReadyToOrder --> ReadyToOrder : manageAddresses(CRUD)
+  ReadyToOrder --> ProfileIncomplete : deleteLastAddress()
+}
+
+Active --> Suspended : detectFraudOrAbuse()
+Suspended --> Active : adminReactivate()
+Active --> Deactivated : requestAccountClosure()
+Deactivated --> [*]
+@enduml
