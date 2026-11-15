@@ -1,0 +1,34 @@
+@startuml
+skinparam rankdir TB
+skinparam defaultFontSize 12
+skinparam shadowing false
+skinparam stateBorderColor #333
+skinparam stateBackgroundColor #f0f8ff
+
+title UC #3: Order Lifecycle — State Machine Diagram
+
+[*] --> Placed : placeOrder() [Paid or COD Eligible]
+
+state Placed {
+  [*] --> AwaitingKitchenAck
+}
+
+Placed --> Cancelled : cancelOrder() [Customer - Free]
+Placed --> Rejected : rejectOrder() [Kitchen]
+Placed --> Confirmed : confirmOrder() [Kitchen]
+
+Confirmed --> Preparing : startPreparation() [Kitchen]
+Preparing --> Ready : markOrderReady() [All dishes done]
+
+Ready --> Delivering : pickupOrder() [Shipper]
+Delivering --> Delivered : confirmDelivery() [COD/Online Paid]
+Delivering --> FailedDelivery : reportFailure() [Unreachable]
+
+FailedDelivery --> Refunded : approveRefund() [Office]
+Delivered --> Refunded : approveComplaintRefund() [Office]
+
+Cancelled --> [*]
+Rejected --> [*]
+Delivered --> [*]
+Refunded --> [*]
+@enduml

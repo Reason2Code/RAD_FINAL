@@ -1,0 +1,508 @@
+@startuml UC3_Design_Classes
+' ============================================================
+' UC #3: Place an Order - Design Classes
+' Three-Layer Architecture: Presentation -> Controller -> Domain -> Data Access
+' Author: Nguyễn Việt Anh (524H0003)
+' ============================================================
+
+title UC #3: Design Classes (Three-Layer Architecture)
+
+package "Presentation Layer" {
+    class CustomerOrderView {
+        - cartItems: List<CartItemDTO>
+        - selectedAddress: AddressDTO?
+        - priceBreakdown: PriceBreakdownDTO
+        - appliedVoucher: VoucherDTO?
+        - paymentOptions: List<PaymentMethod>
+        - selectedPaymentMethod: PaymentMethod?
+        - paymentRedirectUrl: String?
+        --
+        + displayMenu(categories: List<CategoryDTO>): void
+        + displayCart(items: List<CartItemDTO>): void
+        + displayAddressSelector(addresses: List<AddressDTO>): void
+        + displayPriceBreakdown(breakdown: PriceBreakdownDTO): void
+        + displayVoucherInput(): void
+        + displayPaymentOptions(options: PaymentOptionsDTO): void
+        + displayPaymentRedirect(url: String): void
+        + showError(message: String): void
+        + onItemAddedToCart(item: CartItemDTO): void
+        + onItemQuantityChanged(itemId: UUID, quantity: Integer): void
+        + onItemRemovedFromCart(itemId: UUID): void
+        + onAddressSelected(address: AddressDTO): void
+        + onVoucherApplied(code: String): void
+        + onPaymentMethodSelected(method: PaymentMethod): void
+        + onPlaceOrderConfirmed(): void
+        + onPaymentCallback(result: PaymentCallbackDTO): void
+    }
+}
+
+package "Controller Layer" {
+    class OrderPlacementController {
+        - cartService: CartService
+        - pricingEngine: PricingEngine
+        - voucherService: VoucherService
+        - orderService: OrderService
+        - paymentService: PaymentService
+        - hubCapacityService: HubCapacityService
+        --
+        + addToCart(customerId: UUID, item: CartItemDTO): CartResultDTO
+        + updateCartItem(customerId: UUID, itemId: UUID, quantity: Integer): CartResultDTO
+        + removeFromCart(customerId: UUID, itemId: UUID): CartResultDTO
+        + getCart(customerId: UUID): CartDTO
+        + proceedToCheckout(customerId: UUID): CheckoutDataDTO
+        + selectAddress(customerId: UUID, addressId: UUID): PriceBreakdownDTO
+        + applyVoucher(customerId: UUID, voucherCode: String): VoucherResultDTO
+        + getPaymentOptions(totalAmount: Decimal, customerType: Enum): PaymentOptionsDTO
+        + placeOrder(orderData: OrderPlacementDTO): OrderResultDTO
+        + handlePaymentCallback(callback: PaymentCallbackDTO): PaymentCallbackResultDTO
+    }
+}
+
+package "Domain Layer" {
+    package "Domain Services" {
+        class CartService {
+            - cartRepository: ICartRepository
+            - menuItemRepository: IMenuItemRepository
+            - maxItemsPerCart: Integer = 50
+            --
+            + addItem(customerId: UUID, item: CartItemDTO): Cart
+            + updateQuantity(customerId: UUID, itemId: UUID, quantity: Integer): Cart
+            + removeItem(customerId: UUID, itemId: UUID): Cart
+            + getCart(customerId: UUID): Cart
+            + validateSameHub(items: List<CartItem>): Boolean
+            + calculateSubtotal(items: List<CartItem>): Decimal
+            + clearCart(customerId: UUID): void
+        }
+
+        class PricingEngine {
+            - deliveryFeeBase: Decimal = 15000
+            - deliveryFeePerKm: Decimal = 5000
+            - geocodingService: IGeocodingService
+            - hubRepository: IHubRepository
+            --
+            + calculateDeliveryFee(hubId: UUID, addressId: UUID): Decimal
+            + calculateDistance(hubCoords: Coordinates, addressCoords: Coordinates): Decimal
+            + applyVoucherDiscount(voucher: Voucher, foodSubtotal: Decimal): Decimal
+            + buildPriceBreakdown(foodSubtotal: Decimal, deliveryFee: Decimal, voucherDiscount: Decimal): PriceBreakdown
+        }
+
+        class VoucherService {
+            - voucherRepository: IVoucherRepository
+            - brandRepository: IBrandRepository
+            --
+            + findByCode(code: String): Voucher?
+            + validateVoucher(voucher: Voucher, cartItems: List<CartItem>): Boolean
+            + calculateDiscount(voucher: Voucher, foodSubtotal: Decimal): Decimal
+            + incrementUsage(voucherId: UUID): void
+            + checkUsageLimit(voucher: Voucher): Boolean
+        }
+
+        class OrderService {
+            - orderRepository: IOrderRepository
+            - orderItemRepository: IOrderItemRepository
+            - paymentTransactionRepository: IPaymentTransactionRepository
+            - hubCapacityService: HubCapacityService
+            --
+            + createOrder(customerId: UUID, placementData: OrderPlacementDTO): Order
+            + createOrderItems(order: Order, cartItems: List<CartItem>): List<OrderItem>
+            + createPaymentTransaction(order: Order, method: PaymentMethod): PaymentTransaction
+            + transitionOrderState(order: Order, newState: OrderState): void
+            + checkHubCapacity(hubId: UUID): Boolean
+            + cancelOrder(orderId: UUID, reason: String): void
+        }
+
+        class PaymentService {
+            - domesticGateway: IDomesticPaymentGateway
+            - internationalGateway: IInternationalPaymentGateway
+            - codCap: Decimal = 500000
+            - paymentTransactionRepository: IPaymentTransactionRepository
+            --
+            + processCOD(order: Order): PaymentResult
+            + initiateOnlinePayment(order: Order, method: PaymentMethod): PaymentRedirect
+            + handleGatewayCallback(callback: PaymentCallbackDTO): PaymentResult
+            + verifyCallbackSignature(callback: PaymentCallbackDTO): Boolean
+            + isCODEligible(totalAmount: Decimal): Boolean
+        }
+
+        class HubCapacityService {
+            - hubRepository: IHubRepository
+            - orderRepository: IOrderRepository
+            - capacityThreshold: Decimal = 0.90
+            --
+            + getActiveOrderCount(hubId: UUID): Integer
+            + getHubCapacityLimit(hubId: UUID): Integer
+            + calculateUtilization(hubId: UUID): Decimal
+            + isCapacityAvailable(hubId: UUID): Boolean
+        }
+    }
+
+    package "Domain Entities" {
+        enum OrderState {
+            BUILDING_CART
+            PRICED
+            AWAITING_PAYMENT
+            PLACED
+            CANCELLED
+        }
+
+        enum TransactionState {
+            PENDING
+            AUTHORIZED
+            FAILED
+            COD_PENDING
+            COD_COLLECTED
+        }
+
+        enum PaymentMethod {
+            COD
+            DOMESTIC_GATEWAY
+            INTERNATIONAL_GATEWAY
+        }
+
+        enum FulfillmentType {
+            DELIVERY
+            PICKUP
+        }
+
+        class Order {
+            - orderId: UUID
+            - customerId: UUID
+            - hubId: UUID
+            - fulfillmentType: FulfillmentType
+            - orderState: OrderState
+            - foodSubtotal: Decimal
+            - deliveryFee: Decimal
+            - voucherDiscount: Decimal
+            - totalAmount: Decimal
+            - deliveryAddressId: UUID?
+            - distanceKm: Decimal
+            - voucherId: UUID?
+            - createdAt: DateTime
+            - updatedAt: DateTime
+            --
+            + transitionToPriced(): void
+            + transitionToAwaitingPayment(): void
+            + transitionToPlaced(): void
+            + transitionToCancelled(reason: String): void
+            + canTransitionTo(state: OrderState): Boolean
+            + calculateTotal(): Decimal
+            + isDelivery(): Boolean
+        }
+
+        class OrderItem {
+            - orderItemId: UUID
+            - orderId: UUID
+            - menuItemId: UUID
+            - brandId: UUID
+            - quantity: Integer
+            - unitPrice: Decimal
+            - lineTotal: Decimal
+            - specialInstructions: String?
+            --
+            + calculateLineTotal(): Decimal
+            + updateQuantity(qty: Integer): void
+        }
+
+        class PaymentTransaction {
+            - transactionId: UUID
+            - orderId: UUID
+            - paymentMethod: PaymentMethod
+            - amount: Decimal
+            - transactionState: TransactionState
+            - gatewayTransactionId: String?
+            - gatewayResponse: String?
+            - createdAt: DateTime
+            - updatedAt: DateTime
+            --
+            + markAuthorized(gatewayRef: String): void
+            + markFailed(reason: String): void
+            + markCODPending(): void
+            + markCODCollected(): void
+            + canRetry(): Boolean
+        }
+
+        class Voucher {
+            - voucherId: UUID
+            - code: String
+            - discountType: Enum<PERCENTAGE, FIXED_AMOUNT>
+            - discountValue: Decimal
+            - applicableBrandIds: List<UUID>
+            - maxUsage: Integer
+            - currentUsage: Integer
+            - validFrom: DateTime
+            - validUntil: DateTime
+            - isActive: Boolean
+            --
+            + isValid(cartBrands: List<UUID>): Boolean
+            + calculateDiscount(foodSubtotal: Decimal): Decimal
+            + incrementUsage(): void
+            + canBeUsed(): Boolean
+        }
+
+        class Cart {
+            - customerId: UUID
+            - items: List<CartItem>
+            - hubId: UUID?
+            - updatedAt: DateTime
+            --
+            + addItem(item: CartItem): Boolean
+            + removeItem(itemId: UUID): Boolean
+            + updateQuantity(itemId: UUID, qty: Integer): Boolean
+            + getSubtotal(): Decimal
+            + getHubId(): UUID?
+            + clear(): void
+        }
+
+        class CartItem {
+            - cartItemId: UUID
+            - menuItemId: UUID
+            - brandId: UUID
+            - quantity: Integer
+            - unitPrice: Decimal
+            - addedAt: DateTime
+            --
+            + getLineTotal(): Decimal
+        }
+    }
+}
+
+package "Data Access Layer" {
+    class SqlCartRepository {
+        + save(cart: Cart): Cart
+        + findByCustomerId(customerId: UUID): Cart?
+        + deleteByCustomerId(customerId: UUID): Boolean
+    }
+
+    class SqlOrderRepository {
+        + save(order: Order): Order
+        + findById(orderId: UUID): Order?
+        + findByCustomerId(customerId: UUID): List<Order>
+        + findByState(state: OrderState): List<Order>
+        + update(order: Order): Order
+    }
+
+    class SqlOrderItemRepository {
+        + save(item: OrderItem): OrderItem
+        + findByOrderId(orderId: UUID): List<OrderItem>
+        + deleteByOrderId(orderId: UUID): Boolean
+    }
+
+    class SqlPaymentTransactionRepository {
+        + save(txn: PaymentTransaction): PaymentTransaction
+        + findByOrderId(orderId: UUID): PaymentTransaction?
+        + findByGatewayRef(gatewayRef: String): PaymentTransaction?
+        + update(txn: PaymentTransaction): PaymentTransaction
+    }
+
+    class SqlVoucherRepository {
+        + save(voucher: Voucher): Voucher
+        + findById(voucherId: UUID): Voucher?
+        + findByCode(code: String): Voucher?
+        + findActiveByBrand(brandId: UUID): List<Voucher>
+        + update(voucher: Voucher): Voucher
+    }
+
+    class SqlHubRepository {
+        + findById(hubId: UUID): Hub?
+        + findAllActive(): List<Hub>
+    }
+}
+
+package "External Services" {
+    interface IDomesticPaymentGateway {
+        + initiatePayment(amount: Decimal, orderRef: String): PaymentRedirect
+        + verifyCallback(callback: PaymentCallbackDTO): PaymentResult
+    }
+
+    interface IInternationalPaymentGateway {
+        + initiatePayment(amount: Decimal, currency: String, orderRef: String): PaymentRedirect
+        + verifyCallback(callback: PaymentCallbackDTO): PaymentResult
+    }
+
+    interface IGeocodingService {
+        + geocode(address: AddressDTO): Coordinates
+        + calculateDistance(from: Coordinates, to: Coordinates): Decimal
+    }
+
+    interface IMenuItemRepository {
+        + findById(itemId: UUID): MenuItem?
+        + findByBrand(brandId: UUID): List<MenuItem>
+    }
+
+    interface IBrandRepository {
+        + findById(brandId: UUID): VirtualBrand?
+        + findAllActive(): List<VirtualBrand>
+    }
+}
+
+package "Data Transfer Objects (DTOs)" {
+    class CartItemDTO {
+        + menuItemId: UUID
+        + brandId: UUID
+        + quantity: Integer
+        + unitPrice: Decimal
+    }
+
+    class CartResultDTO {
+        + success: Boolean
+        + cart: CartDTO?
+        + error: String?
+    }
+
+    class CartDTO {
+        + customerId: UUID
+        + items: List<CartItemDTO>
+        + subtotal: Decimal
+        + hubId: UUID?
+    }
+
+    class CheckoutDataDTO {
+        + addresses: List<AddressDTO>
+        + cart: CartDTO
+    }
+
+    class PriceBreakdownDTO {
+        + foodSubtotal: Decimal
+        + deliveryFee: Decimal
+        + voucherDiscount: Decimal
+        + total: Decimal
+        + distanceKm: Decimal
+    }
+
+    class VoucherResultDTO {
+        + success: Boolean
+        + discount: Decimal?
+        + priceBreakdown: PriceBreakdownDTO?
+        + error: String?
+    }
+
+    class PaymentOptionsDTO {
+        + methods: List<PaymentMethod>
+        + codBlocked: Boolean
+        + codCap: Decimal
+    }
+
+    class OrderPlacementDTO {
+        + customerId: UUID
+        + addressId: UUID
+        + voucherId: UUID?
+        + paymentMethod: PaymentMethod
+        + cartItems: List<CartItemDTO>
+    }
+
+    class OrderResultDTO {
+        + success: Boolean
+        + orderId: UUID?
+        + state: OrderState?
+        + paymentState: TransactionState?
+        + paymentRedirect: PaymentRedirectDTO?
+        + error: String?
+    }
+
+    class PaymentRedirectDTO {
+        + url: String
+        + transactionRef: String
+    }
+
+    class PaymentCallbackDTO {
+        + gatewayTransactionId: String
+        + status: String
+        + signature: String
+        + amount: Decimal
+    }
+
+    class PaymentCallbackResultDTO {
+        + acknowledged: Boolean
+        + orderState: OrderState?
+    }
+}
+
+' ============================================================
+' Relationships
+' ============================================================
+
+' Presentation -> Controller
+CustomerOrderView --> OrderPlacementController : uses
+
+' Controller -> Domain Services
+OrderPlacementController --> CartService : uses
+OrderPlacementController --> PricingEngine : uses
+OrderPlacementController --> VoucherService : uses
+OrderPlacementController --> OrderService : uses
+OrderPlacementController --> PaymentService : uses
+OrderPlacementController --> HubCapacityService : uses
+
+' Domain Services -> Repositories
+CartService --> SqlCartRepository : uses
+CartService --> IMenuItemRepository : uses
+PricingEngine --> SqlHubRepository : uses
+PricingEngine --> IGeocodingService : uses
+VoucherService --> SqlVoucherRepository : uses
+VoucherService --> IBrandRepository : uses
+OrderService --> SqlOrderRepository : uses
+OrderService --> SqlOrderItemRepository : uses
+OrderService --> SqlPaymentTransactionRepository : uses
+OrderService --> HubCapacityService : uses
+PaymentService --> SqlPaymentTransactionRepository : uses
+PaymentService --> IDomesticPaymentGateway : uses
+PaymentService --> IInternationalPaymentGateway : uses
+HubCapacityService --> SqlHubRepository : uses
+HubCapacityService --> SqlOrderRepository : uses
+
+' Domain Services -> Entities
+CartService --> Cart : manages
+CartService --> CartItem : manages
+OrderService --> Order : manages
+OrderService --> OrderItem : manages
+OrderService --> PaymentTransaction : creates
+PaymentService --> PaymentTransaction : manages
+VoucherService --> Voucher : manages
+PricingEngine --> Voucher : uses
+
+' Entity Relationships
+Order "1" *-- "0..*" OrderItem : contains
+Order "1" -- "1" PaymentTransaction : has
+Order "1" -- "0..1" Voucher : applies
+Order "1" -- "1" Customer : placed by
+Order "1" -- "1" Hub : fulfilled by
+Cart "1" *-- "0..*" CartItem : contains
+Cart "1" -- "0..1" Hub : associated with
+
+' DTO Usage
+CustomerOrderView ..> CartItemDTO : uses
+CustomerOrderView ..> CartResultDTO : uses
+CustomerOrderView ..> CartDTO : uses
+CustomerOrderView ..> CheckoutDataDTO : uses
+CustomerOrderView ..> PriceBreakdownDTO : uses
+CustomerOrderView ..> VoucherResultDTO : uses
+CustomerOrderView ..> PaymentOptionsDTO : uses
+CustomerOrderView ..> OrderPlacementDTO : uses
+CustomerOrderView ..> OrderResultDTO : uses
+CustomerOrderView ..> PaymentRedirectDTO : uses
+CustomerOrderView ..> PaymentCallbackDTO : uses
+CustomerOrderView ..> PaymentCallbackResultDTO : uses
+
+OrderPlacementController ..> CartItemDTO : uses
+OrderPlacementController ..> CartResultDTO : uses
+OrderPlacementController ..> CartDTO : uses
+OrderPlacementController ..> CheckoutDataDTO : uses
+OrderPlacementController ..> PriceBreakdownDTO : uses
+OrderPlacementController ..> VoucherResultDTO : uses
+OrderPlacementController ..> PaymentOptionsDTO : uses
+OrderPlacementController ..> OrderPlacementDTO : uses
+OrderPlacementController ..> OrderResultDTO : uses
+OrderPlacementController ..> PaymentRedirectDTO : uses
+OrderPlacementController ..> PaymentCallbackDTO : uses
+OrderPlacementController ..> PaymentCallbackResultDTO : uses
+
+CartService ..> CartDTO : returns
+CartService ..> CartItemDTO : uses
+PricingEngine ..> PriceBreakdownDTO : returns
+VoucherService ..> VoucherResultDTO : returns
+OrderService ..> OrderPlacementDTO : uses
+OrderService ..> OrderResultDTO : returns
+PaymentService ..> PaymentRedirectDTO : returns
+PaymentService ..> PaymentCallbackDTO : uses
+PaymentService ..> PaymentCallbackResultDTO : returns
+
+@enduml

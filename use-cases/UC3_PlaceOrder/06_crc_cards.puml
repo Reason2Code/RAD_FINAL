@@ -1,0 +1,510 @@
+@startuml UC3_CRC_Cards
+' ============================================================
+' UC #3: Place an Order - CRC Cards
+' Class-Responsibility-Collaborator Cards with Information Expert Pattern
+' Author: Nguyễn Việt Anh (524H0003)
+' ============================================================
+
+title UC #3: CRC Cards
+
+package "Presentation Layer" {
+    class CustomerOrderView {
+        Responsibilities:
+        + Display menu categories and items with prices
+        + Manage shopping cart UI (add, update quantity, remove items)
+        + Display address selector with customer's saved addresses
+        + Show real-time price breakdown (food subtotal, delivery fee, voucher discount, total)
+        + Accept voucher code input and display validation result
+        + Present payment options (COD, Domestic Gateway, International Gateway)
+        + Handle COD cap restriction display (500,000 VND)
+        + Redirect to payment gateway for online payments
+        + Handle payment callback (success/failure)
+        + Forward all user actions to OrderPlacementController
+        --
+        Collaborators: OrderPlacementController
+        Information Expert: Knows how to present the complete order placement flow to the customer
+    }
+}
+
+package "Controller Layer" {
+    class OrderPlacementController {
+        Responsibilities:
+        + Orchestrate cart operations (add, update, remove, validate same-hub)
+        + Coordinate checkout flow: address selection -> pricing -> voucher -> payment
+        + Validate hub capacity before order placement (90% threshold)
+        + Enforce COD eligibility (total <= 500,000 VND)
+        + Route payment to correct gateway based on method
+        + Handle payment gateway callbacks and update order state
+        + Translate domain results to DTOs for View
+        + Manage order state transitions (BUILDING_CART -> PRICED -> AWAITING_PAYMENT -> PLACED)
+        + Handle exceptions and map to user-friendly errors
+        --
+        Collaborators: CustomerOrderView, ICartService, IPricingEngine, IVoucherService, IOrderService, IPaymentService, IHubCapacityService
+        Information Expert: Knows the complete sequence of steps for order placement; coordinates between View and Domain Services
+    }
+}
+
+package "Domain Layer - Services" {
+    class CartService {
+        Responsibilities:
+        + Manage customer's shopping cart (add, update, remove items)
+        + Enforce same-hub constraint (all items from same hub)
+        + Enforce max 50 items per cart
+        + Calculate food subtotal
+        + Persist cart via ICartRepository
+        + Validate menu item availability and price
+        + Clear cart after successful order placement
+        --
+        Collaborators: ICartRepository, IMenuItemRepository, Cart, CartItem
+        Information Expert: Encapsulates all cart business rules including same-hub validation and item limits
+    }
+
+    class PricingEngine {
+        Responsibilities:
+        + Calculate delivery fee: base 15,000 + 5,000 VND/km
+        + Geocode hub and delivery address to coordinates
+        + Calculate distance between hub and address
+        + Apply voucher discount (percentage or fixed) on food subtotal only
+        + Build complete price breakdown DTO
+        + Validate distance is within serviceable range
+        --
+        Collaborators: IHubRepository, IGeocodingService, Voucher
+        Information Expert: Encapsulates all pricing logic including distance-based delivery fee and voucher application
+    }
+
+    class VoucherService {
+        Responsibilities:
+        + Find voucher by code
+        + Validate voucher applicability (active, date range, brand match, usage limit)
+        + Calculate discount amount (percentage or fixed) on food subtotal
+        + Increment usage count atomically
+        + Check per-customer usage limits
+        --
+        Collaborators: IVoucherRepository, IBrandRepository, Voucher
+        Information Expert: Encapsulates all voucher business rules including validation and discount calculation
+    }
+
+    class OrderService {
+        Responsibilities:
+        + Create Order entity with all pricing details
+        + Create OrderItem entities from cart items
+        + Create PaymentTransaction for the order
+        + Manage order state transitions (PRICED -> AWAITING_PAYMENT -> PLACED/CANCELLED)
+        + Check hub capacity before confirming order (90% threshold)
+        + Cancel order with reason and release capacity
+        + Persist order and items via repositories
+        --
+        Collaborators: IOrderRepository, IOrderItemRepository, IPaymentTransactionRepository, IHubCapacityService, Order, OrderItem, PaymentTransaction
+        Information Expert: Encapsulates order creation, state machine, and fulfillment coordination
+    }
+
+    class PaymentService {
+        Responsibilities:
+        + Process COD: create COD_PENDING transaction, enforce 500k cap
+        + Initiate online payment: route to domestic or international gateway
+        + Handle gateway callbacks: verify signature, update transaction state
+        + Determine payment method eligibility based on total amount
+        + Manage transaction state machine (PENDING -> AUTHORIZED/FAILED/COD_PENDING -> COD_COLLECTED)
+        --
+        Collaborators: IDomesticPaymentGateway, IInternationalPaymentGateway, IPaymentTransactionRepository, PaymentTransaction
+        Information Expert: Encapsulates all payment processing logic including dual gateway routing and COD rules
+    }
+
+    class HubCapacityService {
+        Responsibilities:
+        + Count active orders per hub (PLACED, PREPARING, READY_FOR_PICKUP, OUT_FOR_DELIVERY)
+        + Get hub capacity limit from hub configuration
+        + Calculate utilization percentage
+        + Check if capacity available (utilization < 90%)
+        + Reserve capacity for new order
+        --
+        Collaborators: IHubRepository, IOrderRepository
+        Information Expert: Encapsulates hub capacity management and 90% threshold enforcement
+    }
+}
+
+package "Domain Layer - Entities" {
+    class Order {
+        Responsibilities:
+        + Encapsulate order identity, customer, hub, fulfillment type
+        + Manage order state machine (BUILDING_CART -> PRICED -> AWAITING_PAYMENT -> PLACED -> CANCELLED)
+        + Store pricing breakdown (foodSubtotal, deliveryFee, voucherDiscount, totalAmount, distanceKm)
+        + Track applied voucher and delivery address
+        + Validate state transitions
+        + Calculate total amount
+        --
+        Collaborators: OrderItem, PaymentTransaction, Voucher, Customer, Hub
+        Information Expert: Owns order lifecycle, state transitions, and pricing data
+    }
+
+    class OrderItem {
+        Responsibilities:
+        + Store line item details (menuItem, brand, quantity, unitPrice, lineTotal)
+        + Calculate line total
+        + Allow quantity updates
+        + Store special instructions
+        --
+        Collaborators: Order, MenuItem, VirtualBrand
+        Information Expert: Owns individual order line item data and calculations
+    }
+
+    class PaymentTransaction {
+        Responsibilities:
+        + Track payment method (COD, DOMESTIC_GATEWAY, INTERNATIONAL_GATEWAY)
+        + Manage transaction state (PENDING, AUTHORIZED, FAILED, COD_PENDING, COD_COLLECTED)
+        + Store gateway transaction reference and response
+        + Handle COD collection workflow
+        + Support retry logic for failed transactions
+        --
+        Collaborators: Order, PaymentService
+        Information Expert: Owns payment transaction lifecycle and gateway integration details
+    }
+
+    class Voucher {
+        Responsibilities:
+        + Store voucher code, discount type (PERCENTAGE/FIXED), value
+        + Track applicable brands, usage limits, validity period
+        + Validate applicability against cart brands
+        + Calculate discount on food subtotal only
+        + Manage usage count and limits
+        --
+        Collaborators: VoucherService, Order
+        Information Expert: Owns voucher definition, validation rules, and discount calculation
+    }
+
+    class Cart {
+        Responsibilities:
+        + Manage collection of CartItems for a customer
+        + Enforce same-hub constraint
+        + Track associated hub
+        + Calculate subtotal
+        + Support add, remove, update operations
+        --
+        Collaborators: CartItem, CartService
+        Information Expert: Owns cart composition and hub association
+    }
+
+    class CartItem {
+        Responsibilities:
+        + Store menu item reference, brand, quantity, unit price
+        + Calculate line total
+        + Track when added
+        --
+        Collaborators: Cart, MenuItem, VirtualBrand
+        Information Expert: Owns individual cart line item data
+    }
+}
+
+package "Data Access Layer" {
+    interface ICartRepository {
+        Responsibilities:
+        + Save/load cart by customer ID
+        + Delete cart after order placement
+        --
+        Collaborators: CartService, SqlCartRepository
+        Information Expert: Defines persistence contract for Cart entities
+    }
+
+    class SqlCartRepository {
+        Responsibilities:
+        + Implement ICartRepository with PostgreSQL
+        + Map database rows to Cart and CartItem entities
+        --
+        Collaborators: ICartRepository, Database
+        Information Expert: Encapsulates SQL implementation for Cart persistence
+    }
+
+    interface IOrderRepository {
+        Responsibilities:
+        + Save, find, update Order entities
+        + Find orders by customer, state
+        --
+        Collaborators: OrderService, SqlOrderRepository
+        Information Expert: Defines persistence contract for Order entities
+    }
+
+    class SqlOrderRepository {
+        Responsibilities:
+        + Implement IOrderRepository with PostgreSQL
+        + Map database rows to Order entities
+        --
+        Collaborators: IOrderRepository, Database
+        Information Expert: Encapsulates SQL implementation for Order persistence
+    }
+
+    interface IOrderItemRepository {
+        Responsibilities:
+        + Save, find OrderItems by order ID
+        + Delete items by order ID
+        --
+        Collaborators: OrderService, SqlOrderItemRepository
+        Information Expert: Defines persistence contract for OrderItem entities
+    }
+
+    class SqlOrderItemRepository {
+        Responsibilities:
+        + Implement IOrderItemRepository with PostgreSQL
+        + Map database rows to OrderItem entities
+        --
+        Collaborators: IOrderItemRepository, Database
+        Information Expert: Encapsulates SQL implementation for OrderItem persistence
+    }
+
+    interface IPaymentTransactionRepository {
+        Responsibilities:
+        + Save, find, update PaymentTransaction entities
+        + Find by gateway reference for callbacks
+        --
+        Collaborators: OrderService, PaymentService, SqlPaymentTransactionRepository
+        Information Expert: Defines persistence contract for PaymentTransaction entities
+    }
+
+    class SqlPaymentTransactionRepository {
+        Responsibilities:
+        + Implement IPaymentTransactionRepository with PostgreSQL
+        + Map database rows to PaymentTransaction entities
+        --
+        Collaborators: IPaymentTransactionRepository, Database
+        Information Expert: Encapsulates SQL implementation for PaymentTransaction persistence
+    }
+
+    interface IVoucherRepository {
+        Responsibilities:
+        + Save, find Voucher entities by ID and code
+        + Find active vouchers by brand
+        + Update usage count atomically
+        --
+        Collaborators: VoucherService, SqlVoucherRepository
+        Information Expert: Defines persistence contract for Voucher entities
+    }
+
+    class SqlVoucherRepository {
+        Responsibilities:
+        + Implement IVoucherRepository with PostgreSQL
+        + Map database rows to Voucher entities
+        --
+        Collaborators: IVoucherRepository, Database
+        Information Expert: Encapsulates SQL implementation for Voucher persistence
+    }
+
+    interface IHubRepository {
+        Responsibilities:
+        + Find hub by ID
+        + Find all active hubs
+        + Get hub capacity limit
+        --
+        Collaborators: PricingEngine, HubCapacityService, SqlHubRepository
+        Information Expert: Defines persistence contract for Hub entities
+    }
+
+    class SqlHubRepository {
+        Responsibilities:
+        + Implement IHubRepository with PostgreSQL
+        + Map database rows to Hub entities
+        --
+        Collaborators: IHubRepository, Database
+        Information Expert: Encapsulates SQL implementation for Hub persistence
+    }
+}
+
+package "External Services" {
+    interface IDomesticPaymentGateway {
+        Responsibilities:
+        + Initiate domestic payment (VNPAY, MoMo, ZaloPay)
+        + Return redirect URL with transaction reference
+        + Verify callback signature and status
+        --
+        Collaborators: PaymentService
+        Information Expert: Encapsulates domestic payment provider integration
+    }
+
+    interface IInternationalPaymentGateway {
+        Responsibilities:
+        + Initiate international payment (Stripe, PayPal)
+        + Handle currency conversion
+        + Verify callback signature and status
+        --
+        Collaborators: PaymentService
+        Information Expert: Encapsulates international payment provider integration
+    }
+
+    interface IGeocodingService {
+        Responsibilities:
+        + Convert address to coordinates
+        + Calculate distance between coordinates
+        --
+        Collaborators: PricingEngine, Address
+        Information Expert: Encapsulates external geocoding provider (Google Maps, OSM)
+    }
+
+    interface IMenuItemRepository {
+        Responsibilities:
+        + Find menu item by ID
+        + Find items by brand
+        + Validate item availability and price
+        --
+        Collaborators: CartService
+        Information Expert: Defines contract for menu item data access
+    }
+
+    interface IBrandRepository {
+        Responsibilities:
+        + Find virtual brand by ID
+        + Find all active brands
+        --
+        Collaborators: VoucherService
+        Information Expert: Defines contract for brand data access
+    }
+}
+
+package "Data Transfer Objects (DTOs)" {
+    class CartItemDTO {
+        Responsibilities:
+        + Transfer cart item data across layers (menuItemId, brandId, quantity, unitPrice)
+        --
+        Collaborators: All layers
+        Information Expert: Transfers cart item data across layer boundaries
+    }
+
+    class CartResultDTO {
+        Responsibilities:
+        + Carry cart operation result (success, cart data, error) to View
+        --
+        Collaborators: OrderPlacementController, CustomerOrderView
+        Information Expert: Transfers cart operation result across layer boundaries
+    }
+
+    class CartDTO {
+        Responsibilities:
+        + Transfer complete cart state to View
+        --
+        Collaborators: OrderPlacementController, CustomerOrderView, CartService
+        Information Expert: Transfers cart data across layer boundaries
+    }
+
+    class CheckoutDataDTO {
+        Responsibilities:
+        + Transfer addresses and cart for checkout page
+        --
+        Collaborators: OrderPlacementController, CustomerOrderView
+        Information Expert: Transfers checkout data across layer boundaries
+    }
+
+    class PriceBreakdownDTO {
+        Responsibilities:
+        + Transfer pricing details (foodSubtotal, deliveryFee, voucherDiscount, total, distanceKm)
+        --
+        Collaborators: All layers
+        Information Expert: Transfers pricing data across layer boundaries
+    }
+
+    class VoucherResultDTO {
+        Responsibilities:
+        + Carry voucher application result (success, discount, updated breakdown, error)
+        --
+        Collaborators: OrderPlacementController, CustomerOrderView, VoucherService
+        Information Expert: Transfers voucher result across layer boundaries
+    }
+
+    class PaymentOptionsDTO {
+        Responsibilities:
+        + Transfer available payment methods and COD eligibility
+        --
+        Collaborators: OrderPlacementController, CustomerOrderView, PaymentService
+        Information Expert: Transfers payment options across layer boundaries
+    }
+
+    class OrderPlacementDTO {
+        Responsibilities:
+        + Carry all data needed to place an order from View to Controller
+        --
+        Collaborators: CustomerOrderView, OrderPlacementController, OrderService
+        Information Expert: Transfers order placement data across layer boundaries
+    }
+
+    class OrderResultDTO {
+        Responsibilities:
+        + Carry order placement result (success, orderId, state, paymentRedirect, error)
+        --
+        Collaborators: OrderPlacementController, CustomerOrderView, OrderService
+        Information Expert: Transfers order result across layer boundaries
+    }
+
+    class PaymentRedirectDTO {
+        Responsibilities:
+        + Transfer payment gateway redirect URL and transaction reference
+        --
+        Collaborators: OrderPlacementController, CustomerOrderView, PaymentService
+        Information Expert: Transfers payment redirect data across layer boundaries
+    }
+
+    class PaymentCallbackDTO {
+        Responsibilities:
+        + Transfer payment gateway callback data
+        --
+        Collaborators: CustomerOrderView, OrderPlacementController, PaymentService
+        Information Expert: Transfers callback data across layer boundaries
+    }
+
+    class PaymentCallbackResultDTO {
+        Responsibilities:
+        + Carry callback processing result
+        --
+        Collaborators: OrderPlacementController, CustomerOrderView
+        Information Expert: Transfers callback result across layer boundaries
+    }
+}
+
+' ============================================================
+' Relationships
+' ============================================================
+
+CustomerOrderView --> OrderPlacementController : uses
+OrderPlacementController --> ICartService : uses
+OrderPlacementController --> IPricingEngine : uses
+OrderPlacementController --> IVoucherService : uses
+OrderPlacementController --> IOrderService : uses
+OrderPlacementController --> IPaymentService : uses
+OrderPlacementController --> IHubCapacityService : uses
+
+CartService --> ICartRepository : uses
+CartService --> IMenuItemRepository : uses
+PricingEngine --> IHubRepository : uses
+PricingEngine --> IGeocodingService : uses
+VoucherService --> IVoucherRepository : uses
+VoucherService --> IBrandRepository : uses
+OrderService --> IOrderRepository : uses
+OrderService --> IOrderItemRepository : uses
+OrderService --> IPaymentTransactionRepository : uses
+OrderService --> IHubCapacityService : uses
+PaymentService --> IPaymentTransactionRepository : uses
+PaymentService --> IDomesticPaymentGateway : uses
+PaymentService --> IInternationalPaymentGateway : uses
+HubCapacityService --> IHubRepository : uses
+HubCapacityService --> IOrderRepository : uses
+
+SqlCartRepository ..|> ICartRepository
+SqlOrderRepository ..|> IOrderRepository
+SqlOrderItemRepository ..|> IOrderItemRepository
+SqlPaymentTransactionRepository ..|> IPaymentTransactionRepository
+SqlVoucherRepository ..|> IVoucherRepository
+SqlHubRepository ..|> IHubRepository
+
+CartService --> Cart : manages
+CartService --> CartItem : manages
+OrderService --> Order : manages
+OrderService --> OrderItem : manages
+OrderService --> PaymentTransaction : creates
+PaymentService --> PaymentTransaction : manages
+VoucherService --> Voucher : manages
+PricingEngine --> Voucher : uses
+
+Order "1" *-- "0..*" OrderItem : contains
+Order "1" -- "1" PaymentTransaction : has
+Order "1" -- "0..1" Voucher : applies
+Order "1" -- "1" Customer : placed by
+Order "1" -- "1" Hub : fulfilled by
+Cart "1" *-- "0..*" CartItem : contains
+Cart "1" -- "0..1" Hub : associated with
+
+@enduml
