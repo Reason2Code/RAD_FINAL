@@ -50,16 +50,19 @@ Inspect the assigned markdown files and replace the `<!-- [PLACEHOLDER] -->` blo
   * [02_org_chart.md](docs/section1_business_requirements/02_org_chart.md): Team org chart & RACI matrix.
   * [03_gantt_timeline.md](docs/section1_business_requirements/03_gantt_timeline.md): Schedule & milestone timeline.
   * [05_requirements_list.md](docs/section1_business_requirements/05_requirements_list.md): 12 Functional & 4 Non-Functional Requirements.
-  * [05_crud_verification_matrix.md](docs/section2_global_analysis/05_crud_verification_matrix.md) $\rightarrow$ **Section 2.3.1**: Customer Actor CRUD Verification.
+  * [2.3_crud_verification_matrix.md](docs/section2_global_analysis/2.3_crud_verification_matrix.md) $\rightarrow$ **Section 2.3.1**: Customer Actor CRUD Verification.
 * **Member 2 (`524H0023`)**:
   * [04_business_process_swimlane.md](docs/section1_business_requirements/04_business_process_swimlane.md): 5-lane master business process model.
-  * [05_crud_verification_matrix.md](docs/section2_global_analysis/05_crud_verification_matrix.md) $\rightarrow$ **Section 2.3.2**: Kitchen Staff & Shipper CRUD Verification.
+  * [2.1.7_domain_class_model_diagram.md](docs/section2_global_analysis/2.1.7_domain_class_model_diagram.md): Conceptual domain model (DMD).
+  * [2.3_crud_verification_matrix.md](docs/section2_global_analysis/2.3_crud_verification_matrix.md) $\rightarrow$ **Section 2.3.2**: Kitchen Staff & Shipper CRUD Verification.
 * **Member 3 (`524H0006`)**:
-  * [01_system_narrative.md](docs/section2_global_analysis/01_system_narrative.md): System narrative, objectives, and actor profiles.
-  * [02_events_table.md](docs/section2_global_analysis/02_events_table.md): External, temporal, and state events table.
-  * [03_system_use_case_diagram.md](docs/section2_global_analysis/03_system_use_case_diagram.md): Global use case diagram (`<<include>>`, `<<extend>>`).
-  * [04_domain_model_class_diagram.md](docs/section2_global_analysis/04_domain_model_class_diagram.md): Conceptual domain model (DMD).
-  * [05_crud_verification_matrix.md](docs/section2_global_analysis/05_crud_verification_matrix.md) $\rightarrow$ **Section 2.3.3 & 2.3.4**: Brand Manager/Admin CRUD & Master System-Wide Cross-Check Matrix.
+  * [2.1.1_system_narrative.md](docs/section2_global_analysis/2.1.1_system_narrative.md): System narrative and operational overview.
+  * [2.1.2_users_and_goals.md](docs/section2_global_analysis/2.1.2_users_and_goals.md): Users and business goals table.
+  * [2.1.3_list_of_events.md](docs/section2_global_analysis/2.1.3_list_of_events.md): External, temporal, and state events table.
+  * [2.1.4_list_of_actors.md](docs/section2_global_analysis/2.1.4_list_of_actors.md): Primary, secondary, and external actors catalog.
+  * [2.1.5_list_of_use_cases_and_ownership.md](docs/section2_global_analysis/2.1.5_list_of_use_cases_and_ownership.md): Master use case ownership matrix.
+  * [2.1.6_use_case_diagram.md](docs/section2_global_analysis/2.1.6_use_case_diagram.md): Global system use case diagram (`<<include>>`, `<<extend>>`).
+  * [2.3_crud_verification_matrix.md](docs/section2_global_analysis/2.3_crud_verification_matrix.md) $\rightarrow$ **Section 2.3.3 & 2.3.4**: Brand Manager/Admin CRUD & Master System-Wide Cross-Check Matrix.
 
 #### Summary of Section 2.3 CRUD Verification Split by Actor
 | Report Subsection | Target Actor(s) | Assigned Owner | Tracked Persistent Entities |
