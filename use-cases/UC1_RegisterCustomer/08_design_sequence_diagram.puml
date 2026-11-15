@@ -1,0 +1,102 @@
+@startuml
+skinparam rankdir TB
+skinparam defaultFontSize 12
+
+title UC #1: Design Sequence Diagram - Local Registration & Address Management
+
+actor "Customer" as Customer
+participant "CustomerRegistrationView" as View
+participant "CustomerController" as Controller
+participant "CustomerRegistrationService" as RegService
+participant "AddressManagementService" as AddrService
+participant "SqlCustomerRepository" as CustRepo
+participant "SqlAddressRepository" as AddrRepo
+participant "OTPGateway" as OTPGateway
+
+group Step 1: Request OTP
+    Customer -> View : selects "Local Customer", enters phone
+    View -> Controller : registerLocalCustomer(phone)
+    activate Controller
+    
+    Controller -> RegService : initiateLocalRegistration(phone)
+    activate RegService
+    
+    RegService -> RegService : checkRegistrationLockout(phone)
+    RegService -> RegService : generateOTP()
+    RegService -> CustRepo : findByPhone(phone)
+    activate CustRepo
+    CustRepo -> DB : SELECT * FROM customers WHERE phone = ?
+    DB --> CustRepo : null (new customer)
+    deactivate CustRepo
+    
+    RegService -> CustRepo : save(LocalCustomer(phone, state=PENDING_OTP, otp, expires))
+    activate CustRepo
+    CustRepo -> DB : INSERT INTO customers ...
+    DB --> CustRepo : customerId
+    deactivate CustRepo
+    
+    RegService -> OTPGateway : sendSMS(phone, otp)
+    activate OTPGateway
+    OTPGateway --> RegService : SendResult(sent: true, messageId)
+    deactivate OTPGateway
+    
+    RegService --> Controller : OTPResponseDTO(sent: true, expiresIn: 300, messageId)
+    deactivate RegService
+    
+    Controller --> View : OTPResponseDTO(sent: true, expiresIn: 300)
+    deactivate Controller
+end
+
+group Step 2: Verify OTP
+    Customer -> View : enters OTP, submits
+    View -> Controller : verifyOTP(phone, otp)
+    activate Controller
+    
+    Controller -> RegService : verifyOTPAndActivate(phone, otp)
+    activate RegService
+    
+    RegService -> CustRepo : findByPhone(phone)
+    activate CustRepo
+    CustRepo -> DB : SELECT * FROM customers WHERE phone = ?
+    DB --> CustRepo : LocalCustomer(state=PENDING_OTP, otp)
+    deactivate CustRepo
+    
+    RegService -> RegService : customer.verifyOTP(otp)
+    RegService -> RegService : customer.activate()
+    RegService -> CustRepo : update(customer)
+    activate CustRepo
+    CustRepo -> DB : UPDATE customers SET state=ACTIVE, otp=NULL WHERE id=?
+    DB --> CustRepo : 1 row updated
+    deactivate CustRepo
+    
+    RegService -> RegService : generateAuthToken(customer)
+    RegService --> Controller : AuthResultDTO(success, token, customer)
+    deactivate RegService
+    
+    Controller --> View : AuthResultDTO(success, token, customer)
+    deactivate Controller
+end
+
+group Step 3: Add Address
+    Customer -> View : selects "Add Address", fills form
+    View -> Controller : addAddress(customerId, addressData)
+    activate Controller
+    
+    Controller -> AddrService : addAddress(customerId, addressData)
+    activate AddrService
+    
+    AddrService -> AddrService : geocodeAddress(addressData)
+    AddrService -> AddrRepo : save(address)
+    activate AddrRepo
+    AddrRepo -> DB : INSERT INTO addresses ...
+    DB --> AddrRepo : addressId
+    deactivate AddrRepo
+    
+    AddrService --> Controller : AddressDTO(addressId, isWithinServiceZone)
+    deactivate AddrService
+    
+    Controller --> View : AddressDTO(addressId, isWithinServiceZone)
+    deactivate Controller
+end
+
+@enduml

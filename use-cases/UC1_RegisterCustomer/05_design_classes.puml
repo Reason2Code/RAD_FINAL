@@ -1,0 +1,194 @@
+@startuml
+skinparam rankdir TB
+skinparam defaultFontSize 12
+skinparam classAttributeIconSize 0
+skinparam classBorderColor #333
+skinparam classBackgroundColor #f9f9f9
+
+title UC #1: Design Classes (Three-Layer Architecture)
+
+package "Presentation Layer" {
+    class CustomerRegistrationView {
+        - registrationType: RegistrationType
+        - phoneInput: String
+        - otpInput: String
+        - addressFormData: AddressDTO
+        - addressList: List<AddressDTO>
+        --
+        + displayRegistrationTypeSelector(): void
+        + displayPhoneInput(prefix: String): void
+        + displayOTPInput(): void
+        + displayAddressForm(address?: AddressDTO): void
+        + displayAddressList(addresses: List<AddressDTO>): void
+        + showError(message: String): void
+        + showSuccess(message: String): void
+        + onRegistrationTypeSelected(type: RegistrationType): void
+        + onPhoneSubmitted(phone: String): void
+        + onOTPSubmitted(otp: String): void
+        + onAddressSaved(addressData: AddressDTO): void
+        + onAddressDeleted(addressId: UUID): void
+    }
+}
+
+package "Controller Layer" {
+    class CustomerController {
+        - customerRegistrationService: CustomerRegistrationService
+        - addressManagementService: AddressManagementService
+        --
+        + registerLocalCustomer(phone: String): AuthResultDTO
+        + requestOTP(phone: String): OTPResponseDTO
+        + verifyOTP(phone: String, otp: String): AuthResultDTO
+        + registerTouristCustomer(passport: String, hotelAddress: String): AuthResultDTO
+        + addAddress(customerId: UUID, addressData: AddressDTO): AddressDTO
+        + getAddresses(customerId: UUID): List<AddressDTO>
+        + updateAddress(addressId: UUID, addressData: AddressDTO): AddressDTO
+        + deleteAddress(addressId: UUID, customerId: UUID): DeleteResultDTO
+        + setDefaultAddress(customerId: UUID, addressId: UUID): Boolean
+    }
+}
+
+package "Domain Layer" {
+    class CustomerRegistrationService {
+        - otpGenerator: IOTPGenerator
+        - otpGateway: IOTPGateway
+        - passportVerifier: IPassportVerificationService
+        - customerRepository: ICustomerRepository
+        - addressRepository: IAddressRepository
+        - otpExpiryMinutes: Integer = 5
+        - maxOTPAttempts: Integer = 3
+        - lockoutMinutes: Integer = 15
+        --
+        + initiateLocalRegistration(phone: String): OTPResponseDTO
+        + verifyOTPAndActivate(phone: String, otp: String): AuthResultDTO
+        + initiateTouristRegistration(passport: String, hotelAddress: String): AuthResultDTO
+        + resendOTP(phone: String): OTPResponseDTO
+        + checkRegistrationLockout(phone: String): Boolean
+        + createLocalCustomer(phone: String): Customer
+        + createTouristCustomer(passport: String, hotelAddress: String): Customer
+        + generateAuthToken(customer: Customer): String
+    }
+
+    class AddressManagementService {
+        - addressRepository: IAddressRepository
+        - geocodingService: IGeocodingService
+        - customerRepository: ICustomerRepository
+        --
+        + addAddress(customerId: UUID, addressData: AddressDTO): Address
+        + getAddresses(customerId: UUID): List<Address>
+        + updateAddress(addressId: UUID, addressData: AddressDTO): Address
+        + deleteAddress(addressId: UUID, customerId: UUID): Boolean
+        + setDefaultAddress(customerId: UUID, addressId: UUID): Boolean
+        + validateAddressCount(customerId: UUID): Boolean
+        + geocodeAddress(addressData: AddressDTO): Coordinates
+    }
+
+    class Customer {
+        - customerId: UUID
+        - customerType: RegistrationType
+        - accountState: AccountState
+        - createdAt: DateTime
+        - updatedAt: DateTime
+        - deletedAt: DateTime?
+        --
+        + activate(): void
+        + suspend(): void
+        + reactivate(): void
+        + softDelete(): void
+        + isActive(): Boolean
+        + canPlaceOrder(): Boolean
+    }
+
+    class LocalCustomer extends Customer {
+        - phoneNumber: String
+        - otpCode: String?
+        - otpExpiresAt: DateTime?
+    }
+
+    class TouristCustomer extends Customer {
+        - email: String
+        - language: String
+        - passportNumber: String
+        - hotelAddress: String?
+    }
+
+    class Address {
+        - addressId: UUID
+        - customerId: UUID
+        - street: String
+        - district: String
+        - locationType: LocationType
+        - coordinates: Coordinates?
+        - isDefault: Boolean
+        - isArchived: Boolean
+        - notes: String?
+        --
+        + validate(): Boolean
+        + isWithinServiceZone(): Boolean
+    }
+
+    class CustomerAddress extends Address {
+        - fullName: String
+        - phone: String
+    }
+}
+
+package "Data Access Layer" {
+    class SqlCustomerRepository {
+        + save(customer: Customer): Customer
+        + findById(customerId: UUID): Customer?
+        + findByPhone(phone: String): Customer?
+        + findByEmail(email: String): Customer?
+    }
+
+    class SqlAddressRepository {
+        + save(address: Address): Address
+        + findById(addressId: UUID): Address?
+        + findByCustomerId(customerId: UUID): List<Address>
+        + update(address: Address): Address
+        + delete(addressId: UUID): Boolean
+    }
+}
+
+package "External Services" {
+    interface IOTPGenerator {
+        + generateOTP(): String
+    }
+
+    interface IOTPGateway {
+        + sendOTP(phone: String, otp: String): Boolean
+    }
+
+    interface IPassportVerificationService {
+        + verifyPassport(passportNumber: String): Boolean
+    }
+
+    interface IGeocodingService {
+        + geocode(address: AddressDTO): Coordinates
+    }
+}
+
+CustomerRegistrationView --> CustomerController : uses
+CustomerController --> CustomerRegistrationService : uses
+CustomerController --> AddressManagementService : uses
+
+CustomerRegistrationService --> SqlCustomerRepository : uses
+CustomerRegistrationService --> SqlAddressRepository : uses
+CustomerRegistrationService --> IOTPGenerator : uses
+CustomerRegistrationService --> IOTPGateway : uses
+CustomerRegistrationService --> IPassportVerificationService : uses
+
+AddressManagementService --> SqlAddressRepository : uses
+AddressManagementService --> IGeocodingService : uses
+AddressManagementService --> SqlCustomerRepository : uses
+
+CustomerRegistrationService --> Customer : manages
+CustomerRegistrationService --> LocalCustomer : creates
+CustomerRegistrationService --> TouristCustomer : creates
+AddressManagementService --> Address : manages
+AddressManagementService --> CustomerAddress : manages
+
+Customer "1" *-- "0..*" Address : has
+CustomerAddress "1" -- "1" Customer : belongs to
+Address "1" -- "1" Customer : belongs to
+
+@enduml

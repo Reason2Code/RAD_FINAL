@@ -1,0 +1,197 @@
+@startuml
+skinparam rankdir TB
+skinparam defaultFontSize 12
+
+title UC #1: CRC Cards
+
+package "Presentation Layer" {
+    class CustomerRegistrationView {
+        Responsibilities:
+        + Display registration type selector (Local/Tourist)
+        + Collect phone number with +84 prefix for local registration
+        + Collect and validate OTP input (6 digits)
+        + Collect passport number and hotel address for tourist registration
+        + Display address management UI (list, add, edit, delete forms)
+        + Show validation errors and success messages
+        + Forward user actions to CustomerController
+        --
+        Collaborators: CustomerController
+        Information Expert: Knows how to present registration and address management UI to the customer
+    }
+}
+
+package "Controller Layer" {
+    class CustomerController {
+        Responsibilities:
+        + Receive UI events from CustomerRegistrationView
+        + Orchestrate local customer registration flow (OTP request -> verification)
+        + Orchestrate tourist customer registration flow (passport verification)
+        + Coordinate address CRUD operations via AddressManagementService
+        + Manage authentication token
+        + Translate domain results to DTOs for View
+        + Handle exceptions and map to user-friendly errors
+        --
+        Collaborators: CustomerRegistrationView, CustomerRegistrationService, AddressManagementService
+        Information Expert: Knows the sequence of steps for each use case flow; coordinates between View and Domain Services
+    }
+}
+
+package "Domain Layer" {
+    class CustomerRegistrationService {
+        Responsibilities:
+        + Generate 6-digit OTP codes
+        + Send OTP via IOTPGateway (SMS)
+        + Validate OTP correctness and expiry (5 min)
+        + Track OTP attempts (max 3) and enforce 15-min lockout
+        + Create LocalCustomer or TouristCustomer entities
+        + Manage Customer account state transitions (PENDING_OTP -> ACTIVE -> SUSPENDED)
+        + Generate JWT authentication tokens
+        + Verify tourist passport via IPassportVerificationService
+        + Persist customers via ICustomerRepository
+        --
+        Collaborators: IOTPGenerator, IOTPGateway, IPassportVerificationService, ICustomerRepository, IAddressRepository, LocalCustomer, TouristCustomer
+        Information Expert: Encapsulates all business rules for customer registration and account state management
+    }
+
+    class AddressManagementService {
+        Responsibilities:
+        + Add new address with geocoding
+        + Retrieve all active addresses for a customer
+        + Update address details and re-geocode if needed
+        + Soft delete address (set deleted_at) with validation
+        + Set default address (only one per customer)
+        + Validate address count (at least one active)
+        + Geocode address to coordinates
+        --
+        Collaborators: IAddressRepository, IGeocodingService, ICustomerRepository, Address
+        Information Expert: Encapsulates all address business rules including default management and geocoding
+    }
+
+    class Customer {
+        Responsibilities:
+        + Encapsulate customer identity and type
+        + Manage account state (PENDING_OTP, ACTIVE, SUSPENDED)
+        + Provide state transition methods (activate, suspend, reactivate, softDelete)
+        + Check if customer can place orders
+        --
+        Collaborators: LocalCustomer, TouristCustomer, Address
+        Information Expert: Owns customer identity, type, and account state lifecycle
+    }
+
+    class LocalCustomer {
+        Responsibilities:
+        + Store Vietnamese phone number (+84 format)
+        + Generate and store OTP code with expiry
+        + Verify OTP correctness
+        + Track OTP attempts and enforce lockout
+        + Check OTP expiry (5 minutes)
+        --
+        Collaborators: CustomerRegistrationService, IOTPGateway
+        Information Expert: Owns phone-based authentication logic and OTP state
+    }
+
+    class TouristCustomer {
+        Responsibilities:
+        + Store passport number and hotel address
+        + Track passport verification status (PENDING, VERIFIED, FAILED)
+        + Verify passport via external service
+        + Update hotel address
+        --
+        Collaborators: CustomerRegistrationService, IPassportVerificationService
+        Information Expert: Owns passport-based authentication logic and verification state
+    }
+
+    class Address {
+        Responsibilities:
+        + Store structured address (street, ward, district, city)
+        + Store geocoded coordinates (latitude, longitude)
+        + Manage default address flag
+        + Soft delete (set deleted_at)
+        + Generate full address string
+        + Check if coordinates exist
+        --
+        Collaborators: AddressManagementService, IGeocodingService
+        Information Expert: Owns address data, geocoding, and default management
+    }
+}
+
+package "Data Access Layer" {
+    class SqlCustomerRepository {
+        Responsibilities:
+        + Implement ICustomerRepository with PostgreSQL
+        + Map database rows to Customer/LocalCustomer/TouristCustomer entities
+        --
+        Collaborators: ICustomerRepository, Database
+        Information Expert: Encapsulates SQL implementation for Customer persistence
+    }
+
+    class SqlAddressRepository {
+        Responsibilities:
+        + Implement IAddressRepository with PostgreSQL
+        + Map database rows to Address entities
+        --
+        Collaborators: IAddressRepository, Database
+        Information Expert: Encapsulates SQL implementation for Address persistence
+    }
+}
+
+package "External Services" {
+    interface IOTPGenerator {
+        Responsibilities:
+        + Generate OTP codes
+        --
+        Collaborators: CustomerRegistrationService
+        Information Expert: Encapsulates OTP generation logic
+    }
+
+    interface IOTPGateway {
+        Responsibilities:
+        + Send SMS with OTP code to phone number
+        + Return send result (success, messageId, error)
+        --
+        Collaborators: CustomerRegistrationService
+        Information Expert: Encapsulates external SMS provider (Twilio, Vonage, etc.)
+    }
+
+    interface IPassportVerificationService {
+        Responsibilities:
+        + Verify passport number and hotel address
+        + Return verification result (verified, details)
+        --
+        Collaborators: CustomerRegistrationService
+        Information Expert: Encapsulates external passport verification provider
+    }
+
+    interface IGeocodingService {
+        Responsibilities:
+        + Convert structured address to latitude/longitude coordinates
+        + Return coordinates for delivery fee calculation
+        --
+        Collaborators: AddressManagementService, Address
+        Information Expert: Encapsulates external geocoding provider (Google Maps, OpenStreetMap, etc.)
+    }
+}
+
+CustomerRegistrationView --> CustomerController : uses
+CustomerController --> CustomerRegistrationService : uses
+CustomerController --> AddressManagementService : uses
+
+CustomerRegistrationService --> SqlCustomerRepository : uses
+CustomerRegistrationService --> SqlAddressRepository : uses
+CustomerRegistrationService --> IOTPGenerator : uses
+CustomerRegistrationService --> IOTPGateway : uses
+CustomerRegistrationService --> IPassportVerificationService : uses
+
+AddressManagementService --> SqlAddressRepository : uses
+AddressManagementService --> IGeocodingService : uses
+AddressManagementService --> SqlCustomerRepository : uses
+
+CustomerRegistrationService --> Customer : manages
+CustomerRegistrationService --> LocalCustomer : creates
+CustomerRegistrationService --> TouristCustomer : creates
+AddressManagementService --> Address : manages
+
+Customer "1" *-- "0..*" Address : has
+Address "1" -- "1" Customer : belongs to
+
+@enduml
