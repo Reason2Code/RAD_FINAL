@@ -1,235 +1,95 @@
 @startuml
 skinparam rankdir TB
 skinparam defaultFontSize 12
+skinparam shadowing false
 
-title UC #3: Design Sequence Diagram - Place an Order
+title Design Sequence Diagram - UC #3: Place an Order
 
-actor "Customer" as Customer
-participant "CustomerOrderView" as View
-participant "OrderPlacementController" as Controller
-participant "CartService" as CartService
-participant "PricingEngine" as PricingEngine
-participant "VoucherService" as VoucherService
-participant "OrderService" as OrderService
-participant "PaymentService" as PaymentService
-participant "HubCapacityService" as HubCapacityService
-participant "SqlCartRepository" as CartRepo
-participant "SqlOrderRepository" as OrderRepo
-participant "SqlOrderItemRepository" as OrderItemRepo
-participant "SqlPaymentTransactionRepository" as PaymentTxnRepo
-participant "SqlVoucherRepository" as VoucherRepo
-participant "SqlHubRepository" as HubRepo
-participant "Geocoding" as Geocoding
-participant "DomesticGW" as DomesticGW
-participant "IntlGW" as IntlGW
+actor ":Customer" as Cust
+participant ":CheckoutView" as View
+participant ":OrderPlacementController" as Ctrl
+participant ":HubCatalogRepository" as CatRepo
+participant "hub:Hub" as Hub
+participant ":MapsServiceAdapter" as Maps
+participant "order:Order" as Order
+participant "voucher:Voucher" as Voucher
+participant ":PaymentGatewayAdapter" as PayGW
+participant ":OrderRepository" as OrdRepo
 
-group Step 1: Add items to cart
-    Customer -> View : browses menu, taps "Add to Cart"
-    View -> Controller : addToCart(customerId, item)
-    activate Controller
-    
-    Controller -> CartService : addItem(customerId, item)
-    activate CartService
-    
-    CartService -> CartRepo : findByCustomerId(customerId)
-    activate CartRepo
-    CartRepo -> DB : SELECT * FROM carts WHERE customer_id = ?
-    DB --> CartRepo : null (new cart)
-    deactivate CartRepo
-    
-    CartService -> CartRepo : save(Cart(customerId, hubId, items))
-    activate CartRepo
-    CartRepo -> DB : INSERT INTO carts ...; INSERT INTO cart_items ...
-    DB --> CartRepo : cartId
-    deactivate CartRepo
-    
-    CartService --> Controller : CartDTO(items, subtotal, hubId)
-    deactivate CartService
-    
-    Controller --> View : CartResultDTO(success, cart)
-    deactivate Controller
+Cust -> View : clickCheckout(customerId, addressId, cartItems)
+activate View
+View -> Ctrl : prepareCheckout(customerId, addressId, cartItems)
+activate Ctrl
+Ctrl -> CatRepo : findMenuItemsByIds(itemIds)
+activate CatRepo
+CatRepo --> Ctrl : menuItems (all AVAILABLE)
+deactivate CatRepo
+
+Ctrl -> CatRepo : findHubById(primaryHubId)
+activate CatRepo
+CatRepo --> Ctrl : hub
+deactivate CatRepo
+
+Ctrl -> Hub : isBusy()
+activate Hub
+Hub --> Ctrl : false (< 90% capacity)
+deactivate Hub
+
+Ctrl -> Maps : calculateRouteDistance(hub.lat, hub.lng, addr.lat, addr.lng)
+activate Maps
+Maps --> Ctrl : 4.5 km
+deactivate Maps
+
+create Order
+Ctrl -> Order : <<create>>(customerId, addressId, hubId)
+loop for each cartItem
+  Ctrl -> Order : addOrderItem(menuItem, qty)
+end
+Ctrl -> Order : calculateDeliveryFee(4.5, absorbedSurcharge=false)
+Ctrl -> Order : recalculateTotals()
+Ctrl --> View : checkoutDTO(orderSummary, paymentEligibility)
+deactivate Ctrl
+View --> Cust : displayCheckoutSummary(checkoutDTO)
+deactivate View
+
+opt Apply Discount Voucher
+  Cust -> View : enterVoucher("SAIGON20")
+  activate View
+  View -> Ctrl : applyVoucherToOrder(order, "SAIGON20")
+  activate Ctrl
+  Ctrl -> CatRepo : findVoucherByCode("SAIGON20")
+  activate CatRepo
+  CatRepo --> Ctrl : voucher
+  deactivate CatRepo
+  Ctrl -> Voucher : isValidFor(order.foodSubtotal)
+  activate Voucher
+  Voucher --> Ctrl : true
+  deactivate Voucher
+  Ctrl -> Order : applyVoucher(voucher)
+  Ctrl --> View : updatedOrder
+  deactivate Ctrl
+  View --> Cust : showDiscountedSummary(updatedOrder)
+  deactivate View
 end
 
-group Step 2: Proceed to checkout, select address
-    Customer -> View : taps "Checkout", selects address
-    View -> Controller : selectAddress(customerId, addressId)
-    activate Controller
-    
-    Controller -> CartService : getCart(customerId)
-    activate CartService
-    CartService -> CartRepo : findByCustomerId(customerId)
-    activate CartRepo
-    CartRepo -> DB : SELECT * FROM carts WHERE customer_id = ?
-    DB --> CartRepo : Cart(cartId, customerId, hubId, items)
-    deactivate CartRepo
-    CartService --> Controller : CartDTO(items, subtotal, hubId)
-    deactivate CartService
-    
-    Controller -> PricingEngine : calculateDeliveryFee(hubId, addressId)
-    activate PricingEngine
-    
-    PricingEngine -> HubRepo : findById(hubId)
-    activate HubRepo
-    HubRepo -> DB : SELECT * FROM hubs WHERE id = ?
-    DB --> HubRepo : Hub(hubId, coords, capacity)
-    deactivate HubRepo
-    
-    PricingEngine -> Geocoding : calculateDistance(from, to)
-    activate Geocoding
-    Geocoding --> PricingEngine : distanceKm
-    deactivate Geocoding
-    
-    PricingEngine -> PricingEngine : deliveryFee = 15000 + (5000 * distanceKm)
-    PricingEngine --> Controller : PriceBreakdownDTO(foodSubtotal, deliveryFee, total, distanceKm)
-    deactivate PricingEngine
-    
-    Controller -> HubCapacityService : isCapacityAvailable(hubId)
-    activate HubCapacityService
-    HubCapacityService -> OrderRepo : findByState(state: PLACED) for hubId
-    activate OrderRepo
-    OrderRepo -> DB : SELECT COUNT(*) FROM orders WHERE hub_id = ? AND state IN (...)
-    DB --> OrderRepo : activeOrderCount
-    deactivate OrderRepo
-    HubCapacityService -> HubCapacityService : utilization = activeOrderCount / capacity
-    HubCapacityService --> Controller : Boolean(capacityAvailable)
-    deactivate HubCapacityService
-end
+Cust -> View : clickPlaceOrder("INTL_CARD", cardToken)
+activate View
+View -> Ctrl : submitOrder(customerId, addressId, "INTL_CARD", cardToken)
+activate Ctrl
+Ctrl -> PayGW : authorize("INTL_CARD", order.grandTotal, cardToken)
+activate PayGW
+PayGW --> Ctrl : PaymentResult(success=true, ref="TXN-98765")
+deactivate PayGW
 
-group Step 3: Apply voucher (optional)
-    Customer -> View : enters voucher code
-    View -> Controller : applyVoucher(customerId, voucherCode)
-    activate Controller
-    
-    Controller -> VoucherService : findByCode(voucherCode)
-    activate VoucherService
-    VoucherService -> VoucherRepo : findByCode(code)
-    activate VoucherRepo
-    VoucherRepo -> DB : SELECT * FROM vouchers WHERE code = ?
-    DB --> VoucherRepo : Voucher(voucherId, discountType, discountValue, maxUsage, currentUsage)
-    deactivate VoucherRepo
-    VoucherService --> Controller : Voucher? or null
-    deactivate VoucherService
-    
-    alt Voucher found and valid
-        Controller -> VoucherService : validateVoucher(voucher, cartItems)
-        activate VoucherService
-        VoucherService -> VoucherService : checkUsageLimit(voucher)
-        VoucherService -> VoucherService : validateApplicableBrands(voucher, cartBrands)
-        VoucherService --> Controller : Boolean(valid)
-        deactivate VoucherService
-        
-        Controller -> PricingEngine : applyVoucherDiscount(voucher, foodSubtotal)
-        activate PricingEngine
-        PricingEngine -> PricingEngine : discount = calculateDiscount(voucher, foodSubtotal)
-        PricingEngine --> Controller : PriceBreakdownDTO(foodSubtotal, deliveryFee, voucherDiscount, total)
-        deactivate PricingEngine
-    end
-    
-    Controller --> View : VoucherResultDTO(success, discount, priceBreakdown)
-    deactivate Controller
-end
+Ctrl -> Order : markAsPlaced()
+Ctrl -> Hub : incrementActiveOrders()
+Ctrl -> OrdRepo : saveOrderTransaction(order, hub, voucher)
+activate OrdRepo
+OrdRepo --> Ctrl : orderId = "ORD-2026-001"
+deactivate OrdRepo
 
-group Step 4: Place order
-    Customer -> View : confirms order, selects payment method
-    View -> Controller : placeOrder(orderData)
-    activate Controller
-    
-    Controller -> OrderService : createOrder(customerId, placementData)
-    activate OrderService
-    OrderService -> OrderService : checkHubCapacity(hubId)
-    alt Capacity available
-        OrderService -> OrderService : createOrder(customerId, placementData)
-        OrderService -> OrderService : createOrderItems(order, cartItems)
-        OrderService -> OrderService : createPaymentTransaction(order, paymentMethod)
-        OrderService -> OrderService : transitionOrderState(order, PLACED)
-        OrderService --> Controller : Order(orderId, state: PLACED)
-    else Capacity exceeded
-        OrderService --> Controller : Error("Hub capacity exceeded")
-    end
-    deactivate OrderService
-    
-    alt Payment method = COD
-        Controller -> PaymentService : processCOD(order)
-        activate PaymentService
-        PaymentService -> PaymentTxnRepo : save(PaymentTransaction(orderId, COD, amount, COD_PENDING))
-        activate PaymentTxnRepo
-        PaymentTxnRepo -> DB : INSERT INTO payment_transactions ...
-        DB --> PaymentTxnRepo : transactionId
-        deactivate PaymentTxnRepo
-        PaymentService --> Controller : PaymentResult(success, transactionId, state: COD_PENDING)
-        deactivate PaymentService
-    else Payment method = Online
-        Controller -> PaymentService : initiateOnlinePayment(order, method)
-        activate PaymentService
-        PaymentService -> PaymentTxnRepo : save(PaymentTransaction(orderId, method, amount, PENDING))
-        activate PaymentTxnRepo
-        PaymentTxnRepo -> DB : INSERT INTO payment_transactions ...
-        DB --> PaymentTxnRepo : transactionId
-        deactivate PaymentTxnRepo
-        
-        alt Method = DOMESTIC_GATEWAY
-            PaymentService -> DomesticGW : initiatePayment(amount, orderRef)
-            activate DomesticGW
-            DomesticGW --> PaymentService : PaymentRedirect(url, transactionRef)
-            deactivate DomesticGW
-        else Method = INTERNATIONAL_GATEWAY
-            PaymentService -> IntlGW : initiatePayment(amount, currency, orderRef)
-            activate IntlGW
-            IntlGW --> PaymentService : PaymentRedirect(url, transactionRef)
-            deactivate IntlGW
-        end
-        
-        PaymentService --> Controller : PaymentRedirectDTO(url, transactionRef)
-        deactivate PaymentService
-    end
-    
-    Controller --> View : OrderResultDTO(success, orderId, paymentRedirect)
-    deactivate Controller
-end
-
-group Step 5: Payment callback (async)
-    DomesticGW -> PaymentService : handleGatewayCallback(callback)
-    activate PaymentService
-    PaymentService -> PaymentTxnRepo : findByGatewayRef(gatewayTransactionId)
-    activate PaymentTxnRepo
-    PaymentTxnRepo -> DB : SELECT * FROM payment_transactions WHERE gateway_ref = ?
-    DB --> PaymentTxnRepo : PaymentTransaction(orderId, method, amount, PENDING)
-    deactivate PaymentTxnRepo
-    
-    PaymentService -> PaymentService : verifyCallbackSignature(callback)
-    alt Signature valid
-        PaymentService -> PaymentTxnRepo : update(txn, AUTHORIZED)
-        activate PaymentTxnRepo
-        PaymentTxnRepo -> DB : UPDATE payment_transactions SET state = 'AUTHORIZED' WHERE id = ?
-        DB --> PaymentTxnRepo : success
-        deactivate PaymentTxnRepo
-        
-        PaymentService -> OrderService : transitionOrderState(order, AWAITING_PAYMENT)
-        activate OrderService
-        OrderService --> PaymentService : void
-        deactivate OrderService
-        
-        PaymentService --> DomesticGW : PaymentResult(success, transactionId, state: AUTHORIZED)
-    else Signature invalid
-        PaymentService -> PaymentTxnRepo : update(txn, FAILED)
-        activate PaymentTxnRepo
-        PaymentTxnRepo -> DB : UPDATE payment_transactions SET state = 'FAILED' WHERE id = ?
-        DB --> PaymentTxnRepo : success
-        deactivate PaymentTxnRepo
-        
-        PaymentService -> OrderService : transitionOrderState(order, CANCELLED)
-        activate OrderService
-        OrderService --> PaymentService : void
-        deactivate OrderService
-        
-        PaymentService --> DomesticGW : PaymentResult(success, transactionId, state: FAILED)
-    end
-    deactivate PaymentService
-    
-    PaymentService -> View : onPaymentCallback(result)
-    activate View
-    View --> Customer : shows payment result
-    deactivate View
-end
-
+Ctrl --> View : confirmedOrder
+deactivate Ctrl
+View --> Cust : showOrderConfirmation(confirmedOrder)
+deactivate View
 @enduml

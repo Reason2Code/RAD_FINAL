@@ -1,102 +1,71 @@
 @startuml
 skinparam rankdir TB
 skinparam defaultFontSize 12
+skinparam shadowing false
 
-title UC #1: Design Sequence Diagram - Local Registration & Address Management
+title Design Sequence Diagram - UC #1: Register Customer & Add Address
 
-actor "Customer" as Customer
-participant "CustomerRegistrationView" as View
-participant "CustomerController" as Controller
-participant "CustomerRegistrationService" as RegService
-participant "AddressManagementService" as AddrService
-participant "SqlCustomerRepository" as CustRepo
-participant "SqlAddressRepository" as AddrRepo
-participant "OTPGateway" as OTPGateway
+actor ":Customer" as Cust
+participant ":RegistrationView" as RegView
+participant ":AddressBookView" as AddrView
+participant ":CustomerAccountController" as Ctrl
+participant ":CustomerRepository" as Repo
+participant ":OTPNotificationAdapter" as OTP
+participant "account:ForeignTourist" as Tourist
+participant "addr:CustomerAddress" as Addr
 
-group Step 1: Request OTP
-    Customer -> View : selects "Local Customer", enters phone
-    View -> Controller : registerLocalCustomer(phone)
-    activate Controller
-    
-    Controller -> RegService : initiateLocalRegistration(phone)
-    activate RegService
-    
-    RegService -> RegService : checkRegistrationLockout(phone)
-    RegService -> RegService : generateOTP()
-    RegService -> CustRepo : findByPhone(phone)
-    activate CustRepo
-    CustRepo -> DB : SELECT * FROM customers WHERE phone = ?
-    DB --> CustRepo : null (new customer)
-    deactivate CustRepo
-    
-    RegService -> CustRepo : save(LocalCustomer(phone, state=PENDING_OTP, otp, expires))
-    activate CustRepo
-    CustRepo -> DB : INSERT INTO customers ...
-    DB --> CustRepo : customerId
-    deactivate CustRepo
-    
-    RegService -> OTPGateway : sendSMS(phone, otp)
-    activate OTPGateway
-    OTPGateway --> RegService : SendResult(sent: true, messageId)
-    deactivate OTPGateway
-    
-    RegService --> Controller : OTPResponseDTO(sent: true, expiresIn: 300, messageId)
-    deactivate RegService
-    
-    Controller --> View : OTPResponseDTO(sent: true, expiresIn: 300)
-    deactivate Controller
-end
+Cust -> RegView : submitRegistration(name, email, passport, pwd)
+activate RegView
+RegView -> Ctrl : registerForeignTourist(name, email, passport, pwd)
+activate Ctrl
+Ctrl -> Repo : existsByPhoneOrEmail(email)
+activate Repo
+Repo --> Ctrl : false
+deactivate Repo
 
-group Step 2: Verify OTP
-    Customer -> View : enters OTP, submits
-    View -> Controller : verifyOTP(phone, otp)
-    activate Controller
-    
-    Controller -> RegService : verifyOTPAndActivate(phone, otp)
-    activate RegService
-    
-    RegService -> CustRepo : findByPhone(phone)
-    activate CustRepo
-    CustRepo -> DB : SELECT * FROM customers WHERE phone = ?
-    DB --> CustRepo : LocalCustomer(state=PENDING_OTP, otp)
-    deactivate CustRepo
-    
-    RegService -> RegService : customer.verifyOTP(otp)
-    RegService -> RegService : customer.activate()
-    RegService -> CustRepo : update(customer)
-    activate CustRepo
-    CustRepo -> DB : UPDATE customers SET state=ACTIVE, otp=NULL WHERE id=?
-    DB --> CustRepo : 1 row updated
-    deactivate CustRepo
-    
-    RegService -> RegService : generateAuthToken(customer)
-    RegService --> Controller : AuthResultDTO(success, token, customer)
-    deactivate RegService
-    
-    Controller --> View : AuthResultDTO(success, token, customer)
-    deactivate Controller
-end
+create Tourist
+Ctrl -> Tourist : <<create>>(name, email, passport, hashedPwd, status="UNVERIFIED")
+Ctrl -> Repo : saveAccount(account)
+activate Repo
+Repo --> Ctrl : saved
+deactivate Repo
 
-group Step 3: Add Address
-    Customer -> View : selects "Add Address", fills form
-    View -> Controller : addAddress(customerId, addressData)
-    activate Controller
-    
-    Controller -> AddrService : addAddress(customerId, addressData)
-    activate AddrService
-    
-    AddrService -> AddrService : geocodeAddress(addressData)
-    AddrService -> AddrRepo : save(address)
-    activate AddrRepo
-    AddrRepo -> DB : INSERT INTO addresses ...
-    DB --> AddrRepo : addressId
-    deactivate AddrRepo
-    
-    AddrService --> Controller : AddressDTO(addressId, isWithinServiceZone)
-    deactivate AddrService
-    
-    Controller --> View : AddressDTO(addressId, isWithinServiceZone)
-    deactivate Controller
-end
+Ctrl -> OTP : sendOTP(email, "EMAIL")
+activate OTP
+OTP --> Ctrl : sent
+deactivate OTP
+Ctrl --> RegView : true (otpSent)
+deactivate Ctrl
+RegView --> Cust : promptOTPInput(email)
+deactivate RegView
 
+Cust -> RegView : enterOTP(otpCode)
+activate RegView
+RegView -> Ctrl : verifyOTP(email, otpCode)
+activate Ctrl
+Ctrl -> OTP : validateOTP(email, otpCode)
+activate OTP
+OTP --> Ctrl : true
+deactivate OTP
+Ctrl -> Tourist : activateAccount()
+Ctrl -> Repo : saveAccount(account)
+Ctrl --> RegView : account (ACTIVE)
+deactivate Ctrl
+deactivate RegView
+
+Cust -> AddrView : submitNewAddress(customerId, street, district, "HOTEL", note, true)
+activate AddrView
+AddrView -> Ctrl : addOrUpdateAddress(customerId, addressDTO)
+activate Ctrl
+
+create Addr
+Ctrl -> Addr : <<create>>(street, district, "HOTEL", note, isDefault=true)
+Ctrl -> Repo : saveAddress(customerId, addr)
+activate Repo
+Repo --> Ctrl : addressId
+deactivate Repo
+Ctrl --> AddrView : addr
+deactivate Ctrl
+AddrView --> Cust : renderAddressList(updatedAddresses)
+deactivate AddrView
 @enduml

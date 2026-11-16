@@ -1,0 +1,21 @@
+@startuml ii_controller_dcd
+skinparam rankdir TB
+skinparam defaultFontSize 12
+skinparam classAttributeIconSize 0
+skinparam classBorderColor #333
+skinparam classBackgroundColor #f9f9f9
+
+title UC #1: Layered Design Class Diagram - ii. Controller Design Class Diagram
+
+class CustomerAccountController <<control>> {
+    -customerRepo: CustomerRepository
+    -otpAdapter: OTPNotificationAdapter
+    +registerLocalCustomer(name: String, phone: String, pwd: String): Boolean
+    +registerForeignTourist(name: String, email: String, passport: String, pwd: String): Boolean
+    +verifyOTP(contact: String, otp: String): CustomerAccount
+    +addOrUpdateAddress(customerId: String, dto: AddressDTO): CustomerAddress
+    +getCustomerAddresses(customerId: String): List<CustomerAddress>
+    +archiveAddress(customerId: String, addressId: String): Boolean
+}
+
+@enduml
