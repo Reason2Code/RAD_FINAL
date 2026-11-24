@@ -1,0 +1,52 @@
+@startuml
+left to right direction
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+title Overall Use Case Diagram - SaigonBite OFDH Platform
+
+actor "Customer" as Cust
+actor "Local Customer" as LocalCust
+actor "Foreign Tourist" as Tourist
+LocalCust -up-|> Cust
+Tourist -up-|> Cust
+
+actor "Kitchen Staff" as Kitchen
+actor "Shipper" as Shipper
+actor "IT Admin" as Admin
+actor "Manager" as Manager
+
+actor "Maps API" as Maps <<External System>>
+actor "Payment Gateway" as PayGW <<External System>>
+
+rectangle "SaigonBite Online Food Delivery Hub Platform" {
+  ' Member 1 (524H0003)
+  usecase "UC #1: Register Customer &\nManage Addresses (CRUD)" as UC1
+  usecase "UC #3: Place an Order\n(Price, Voucher, Payment)" as UC3
+  usecase "Calculate Distance" as UC_Maps
+  usecase "Apply Discount Voucher" as UC_Voucher
+  usecase "Process Online Payment" as UC_Pay
+
+  ' Member 2 (524H0023)
+  usecase "UC #8: Prepare an Order &\nMark It Ready" as UC8
+  usecase "UC #10: Deliver an Order\n(Pickup, COD, Failure)" as UC10
+
+  ' Member 3 (524H0006)
+  usecase "UC #14: Manage Brands &\nMenu Items (CRUD)" as UC14
+  usecase "UC #16: Produce Management\nReports" as UC16
+}
+
+Cust --> UC1
+Cust --> UC3
+UC3 ..> UC_Maps : <<include>>
+UC_Voucher ..> UC3 : <<extend>>
+UC_Pay ..> UC3 : <<extend>>
+
+UC_Maps --> Maps
+UC_Pay --> PayGW
+
+Kitchen --> UC8
+Shipper --> UC10
+Admin --> UC14
+Manager --> UC16
+@enduml

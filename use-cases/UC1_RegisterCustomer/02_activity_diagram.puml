@@ -1,0 +1,48 @@
+@startuml
+skinparam rankdir TB
+skinparam defaultFontSize 12
+
+title Activity Diagram - UC #1: Register Customer & Manage Addresses
+
+start
+if (User already has an account?) then (No - Register)
+    :Select Customer Type (Local Customer vs. Foreign Tourist);
+    if (Customer Type?) then (Local Customer)
+        :Enter Full Name, VN Phone (+84), Password;
+    else (Foreign Tourist)
+        :Enter Full Name, Email, Language (EN), Password;
+    endif
+    :Validate Input & Check Uniqueness;
+    if (Unique & Valid?) then (No)
+        :Display Validation / Duplicate Error;
+        stop
+    else (Yes)
+        :Send 6-Digit OTP;
+        :Enter OTP Code;
+        if (OTP Valid?) then (No)
+            :Display Invalid/Expired OTP Message;
+            stop
+        else (Yes)
+            :Create Active CustomerAccount;
+        endif
+    endif
+else (Yes - Logged In)
+endif
+
+:Open Address Management (CRUD);
+switch (Select Address Action)
+case (Create / Update Address)
+    :Input Street, District, LocationType (HOME / OFFICE / HOTEL) & Notes;
+    :Save / Update CustomerAddress in DB;
+    :Update Default Address Flag if Selected;
+case (Read Addresses)
+    :Fetch & Display Active Saved Addresses;
+case (Delete Address)
+    if (Referenced by Active Order?) then (Yes)
+        :Block Deletion ("Order in Progress");
+    else (No)
+        :Archive Address (isArchived = true);
+    endif
+endswitch
+stop
+@enduml
