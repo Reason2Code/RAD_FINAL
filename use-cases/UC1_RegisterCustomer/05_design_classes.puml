@@ -1,0 +1,97 @@
+@startuml
+skinparam rankdir TB
+skinparam defaultFontSize 12
+skinparam classAttributeIconSize 0
+skinparam classBorderColor #333
+skinparam classBackgroundColor #f9f9f9
+
+title UC #1: Design Classes (Three-Layer Architecture)
+
+package "Presentation Layer" {
+    class RegistrationView <<boundary>> {
+        +displayRegistrationForm(type: String, lang: String): void
+        +promptOTPInput(maskedContact: String): void
+        +showError(message: String): void
+    }
+    class AddressBookView <<boundary>> {
+        +renderAddressList(addresses: List<CustomerAddress>): void
+        +showAddressForm(address: CustomerAddress): void
+        +showNotification(msg: String): void
+    }
+}
+
+package "Controller Layer" {
+    class CustomerAccountController <<control>> {
+        -customerRepo: CustomerRepository
+        -otpAdapter: OTPNotificationAdapter
+        +registerLocalCustomer(name: String, phone: String, pwd: String): Boolean
+        +registerForeignTourist(name: String, email: String, passport: String, pwd: String): Boolean
+        +verifyOTP(contact: String, otp: String): CustomerAccount
+        +addOrUpdateAddress(customerId: String, dto: AddressDTO): CustomerAddress
+        +getCustomerAddresses(customerId: String): List<CustomerAddress>
+        +archiveAddress(customerId: String, addressId: String): Boolean
+    }
+}
+
+package "Domain Layer" {
+    abstract class CustomerAccount <<entity>> {
+        #customerId: String
+        #fullName: String
+        #passwordHash: String
+        #preferredLang: String
+        #accountStatus: String
+        +activateAccount(): void
+        +addAddress(addr: CustomerAddress): void
+        +setDefaultAddress(addressId: String): void
+    }
+    class LocalCustomer <<entity>> {
+        -vnPhoneNumber: String
+        +validateVNPhone(): Boolean
+    }
+    class ForeignTourist <<entity>> {
+        -email: String
+        -passportNumber: String
+        +validateEmail(): Boolean
+    }
+    class CustomerAddress <<entity>> {
+        -addressId: String
+        -street: String
+        -district: String
+        -locationType: String
+        -latitude: Double
+        -longitude: Double
+        -deliveryNote: String
+        -isDefault: Boolean
+        -isArchived: Boolean
+        +isHotelLocation(): Boolean
+        +archive(): void
+    }
+
+    LocalCustomer --|> CustomerAccount
+    ForeignTourist --|> CustomerAccount
+    CustomerAccount "1" *-- "0..*" CustomerAddress : owns >
+}
+
+package "Data Access & External Adapters" {
+    class CustomerRepository <<data access>> {
+        +existsByPhoneOrEmail(identifier: String): Boolean
+        +saveAccount(account: CustomerAccount): void
+        +findAccountById(id: String): CustomerAccount
+        +saveAddress(customerId: String, addr: CustomerAddress): void
+        +findActiveAddresses(customerId: String): List<CustomerAddress>
+        +hasActiveOrdersForAddress(addressId: String): Boolean
+    }
+    class OTPNotificationAdapter <<adapter>> {
+        +sendOTP(recipient: String, channel: String): void
+        +validateOTP(recipient: String, code: String): Boolean
+    }
+}
+
+RegistrationView --> CustomerAccountController
+AddressBookView --> CustomerAccountController
+CustomerAccountController --> CustomerAccount
+CustomerAccountController --> CustomerRepository
+CustomerAccountController --> OTPNotificationAdapter
+CustomerRepository ..> CustomerAccount
+CustomerRepository ..> CustomerAddress
+@enduml

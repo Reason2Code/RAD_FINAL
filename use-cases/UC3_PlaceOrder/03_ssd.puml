@@ -1,0 +1,47 @@
+@startuml
+skinparam rankdir TB
+skinparam defaultFontSize 12
+skinparam shadowing false
+skinparam sequenceMessageAlign center
+
+title UC #3: Place an Order — System Sequence Diagram
+
+actor "Customer" as Cust
+participant ":System" as Sys
+participant ":Maps API" as Maps
+participant ":Payment Gateway" as PayGW
+
+Cust -> Sys : initiateCheckout(customerId, addressId, cartItems)
+activate Sys
+Sys -> Maps : calculateDistance(hubCoords, addressCoords)
+activate Maps
+Maps --> Sys : distanceResult(distanceKm, estimatedMins)
+deactivate Maps
+Sys --> Cust : checkoutSummary(hubStatus, rerouteOrDelayPrompt, priceBreakdown, allowedPaymentMethods)
+deactivate Sys
+
+opt Hub BUSY (Reroute or +20m Delay)
+  Cust -> Sys : confirmHubRoutingOption(choice)
+  activate Sys
+  Sys --> Cust : updatedCheckoutSummary(assignedHubId, revisedPriceBreakdown)
+  deactivate Sys
+end
+
+opt Apply Single Voucher
+  Cust -> Sys : applyVoucher(voucherCode)
+  activate Sys
+  Sys --> Cust : voucherAppliedResult(discountAmount, newGrandTotal)
+  deactivate Sys
+end
+
+Cust -> Sys : placeOrder(paymentMethod, paymentToken)
+activate Sys
+alt Online Payment
+  Sys -> PayGW : authorizePayment(amount, currency, paymentToken)
+  activate PayGW
+  PayGW --> Sys : paymentResponse(status=SUCCESS, transactionRef)
+  deactivate PayGW
+end
+Sys --> Cust : orderConfirmation(orderId, status=PLACED, eta)
+deactivate Sys
+@enduml

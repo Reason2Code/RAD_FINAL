@@ -1,0 +1,120 @@
+@startuml
+skinparam rankdir LR
+skinparam defaultFontSize 12
+
+title UC #3: CRC Cards
+
+package "Presentation Layer" {
+    class CheckoutView <<boundary>> {
+        Responsibilities:
+        + Display order summary, busy-hub rerouting/delay prompts, voucher input, eligible payment options, and order confirmation
+        + Forward user actions to OrderPlacementController
+        --
+        Collaborators: OrderPlacementController
+        Information Expert: Knows how to present checkout flow and capture user decisions
+    }
+}
+
+package "Controller Layer" {
+    class OrderPlacementController <<control>> {
+        Responsibilities:
+        + Verify live availability of all cart MenuItem objects
+        + Check Hub.isBusy() (>= 90%) and trigger rerouting subsidy or +20m exclusive delay consent
+        + Query MapsServiceAdapter for distance and apply single-voucher validation
+        + Enforce COD restrictions (HOTEL or grandTotal > 500,000 VND) and process online payment via PaymentGatewayAdapter
+        + Translate domain results to DTOs for View
+        --
+        Collaborators: CheckoutView
+        Collaborators: Order, Hub, MenuItem, Voucher, Payment
+        Collaborators: OrderRepository, HubCatalogRepository
+        Collaborators: MapsServiceAdapter, PaymentGatewayAdapter
+        Information Expert: Knows the complete sequence of steps for order placement; coordinates between View and Domain/Repository/Adapters
+    }
+}
+
+package "Domain Layer" {
+    class Order <<entity>> {
+        Responsibilities:
+        + Aggregate OrderItem line totals into foodSubtotal
+        + Compute distance-based deliveryFee (15,000 VND base + 4,000 VND/km) and absorb surcharge if rerouted
+        + Enforce max 1 Voucher discounted strictly on foodSubtotal (A-03)
+        + Transition state to PLACED upon valid payment/COD commitment
+        --
+        Collaborators: OrderItem, Hub, Voucher, Payment
+        Information Expert: Owns order lifecycle, pricing calculations, and state transitions
+    }
+    class Hub <<entity>> {
+        Responsibilities:
+        + Track active preparation count against maxCapacity and report isBusy() when utilization >= 90% (A-01)
+        + Increment active workload atomically when a new order is placed
+        --
+        Collaborators: Order, HubCatalogRepository
+        Information Expert: Owns hub capacity management and busy status
+    }
+    class MenuItem <<entity>> {
+        Responsibilities:
+        + Store dish details (name, price, brand)
+        + Check isAvailable (AVAILABLE vs. "Out of Stock")
+        --
+        Collaborators: OrderItem
+        Information Expert: Owns menu item data and availability status
+    }
+    class Voucher <<entity>> {
+        Responsibilities:
+        + Store voucher code, discount type/value, min spend, expiry, active status
+        + Validate applicability against food subtotal
+        + Compute food-only discount
+        --
+        Collaborators: Order
+        Information Expert: Owns voucher definition and discount calculation
+    }
+    class Payment <<entity>> {
+        Responsibilities:
+        + Record payment method (VIETQR, INTL_CARD, COD), amount, status (PAID/PENDING_COD), transactionRef
+        + Mark payment as paid or pending COD
+        --
+        Collaborators: Order
+        Information Expert: Owns payment transaction data
+    }
+}
+
+package "Data Access & External Adapters" {
+    class OrderRepository <<data access>> {
+        Responsibilities:
+        + Atomically persist Order, OrderItems, Payment, and update Hub.currentActiveOrders and Voucher.usedCount
+        --
+        Collaborators: Order, Hub, Voucher, Payment
+        Information Expert: Encapsulates all SQL persistence for order placement transaction
+    }
+    class HubCatalogRepository <<data access>> {
+        Responsibilities:
+        + Query hub capacity, alternative nearby quiet hubs, menu item availability, and voucher rules
+        --
+        Collaborators: Hub, MenuItem, Voucher
+        Information Expert: Encapsulates read-only catalog queries for checkout
+    }
+    class MapsServiceAdapter <<adapter>> {
+        Responsibilities:
+        + Calculate road distance between hub and delivery address coordinates
+        --
+        Collaborators: OrderPlacementController
+        Information Expert: Encapsulates external Maps API integration
+    }
+    class PaymentGatewayAdapter <<adapter>> {
+        Responsibilities:
+        + Route online payment authorization to domestic or international payment processors
+        --
+        Collaborators: OrderPlacementController
+        Information Expert: Encapsulates external payment gateway integration
+    }
+}
+
+CheckoutView --> OrderPlacementController
+OrderPlacementController --> Order
+OrderPlacementController --> Hub
+OrderPlacementController --> Voucher
+OrderPlacementController --> OrderRepository
+OrderPlacementController --> HubCatalogRepository
+OrderPlacementController --> MapsServiceAdapter
+OrderPlacementController --> PaymentGatewayAdapter
+@enduml

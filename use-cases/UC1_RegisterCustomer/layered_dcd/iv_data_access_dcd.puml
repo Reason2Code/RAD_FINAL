@@ -1,0 +1,23 @@
+@startuml iv_data_access_dcd
+skinparam rankdir TB
+skinparam defaultFontSize 12
+skinparam classAttributeIconSize 0
+skinparam classBorderColor #333
+skinparam classBackgroundColor #f9f9f9
+
+title UC #1: Layered Design Class Diagram - iv. Data Access Design Class Diagram
+
+class CustomerRepository <<data access>> {
+    +existsByPhoneOrEmail(identifier: String): Boolean
+    +saveAccount(account: CustomerAccount): void
+    +findAccountById(id: String): CustomerAccount
+    +saveAddress(customerId: String, addr: CustomerAddress): void
+    +findActiveAddresses(customerId: String): List<CustomerAddress>
+    +hasActiveOrdersForAddress(addressId: String): Boolean
+}
+class OTPNotificationAdapter <<adapter>> {
+    +sendOTP(recipient: String, channel: String): void
+    +validateOTP(recipient: String, code: String): Boolean
+}
+
+@enduml

@@ -1,0 +1,18 @@
+@startuml iii_ui_dcd
+skinparam rankdir TB
+skinparam defaultFontSize 12
+skinparam classAttributeIconSize 0
+skinparam classBorderColor #333
+skinparam classBackgroundColor #f9f9f9
+
+title UC #3: Layered Design Class Diagram - iii. UI (View) Design Class Diagram
+
+class CheckoutView <<boundary>> {
+    +displayCheckoutSummary(summary: CheckoutDTO): void
+    +promptBusyHubReroute(quietHub: Hub, discountPct: Double): Boolean
+    +promptExclusiveDelayConsent(delayMins: Int): Boolean
+    +renderPaymentOptions(methods: List<String>, codDisabledReason: String): void
+    +showOrderConfirmation(order: Order): void
+}
+
+@enduml

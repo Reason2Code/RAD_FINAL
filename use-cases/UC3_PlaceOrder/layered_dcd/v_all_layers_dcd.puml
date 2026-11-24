@@ -1,0 +1,115 @@
+@startuml v_all_layers_dcd
+skinparam rankdir TB
+skinparam defaultFontSize 12
+skinparam classAttributeIconSize 0
+skinparam classBorderColor #333
+skinparam classBackgroundColor #f9f9f9
+
+title UC #3: Layered Design Class Diagram - v. Design Class Diagram (All Layers Together)
+
+class CheckoutView <<boundary>> {
+    +displayCheckoutSummary(summary: CheckoutDTO): void
+    +promptBusyHubReroute(quietHub: Hub, discountPct: Double): Boolean
+    +promptExclusiveDelayConsent(delayMins: Int): Boolean
+    +renderPaymentOptions(methods: List<String>, codDisabledReason: String): void
+    +showOrderConfirmation(order: Order): void
+}
+
+class OrderPlacementController <<control>> {
+    -orderRepo: OrderRepository
+    -catalogRepo: HubCatalogRepository
+    -customerRepo: CustomerRepository
+    -paymentAdapter: PaymentGatewayAdapter
+    +prepareCheckout(customerId: String, addressId: String, cart: List<CartItemDTO>): CheckoutDTO
+    +applyVoucherToOrder(order: Order, voucherCode: String): Order
+    +evaluatePaymentEligibility(customer: CustomerAccount, addr: CustomerAddress, total: Double): PaymentEligibilityDTO
+    +submitOrder(customerId: String, addressId: String, paymentMethod: String, token: String): Order
+}
+
+class Order <<entity>> {
+    -orderId: String
+    -orderStatus: String
+    -foodSubtotal: Double
+    -deliveryFee: Double
+    -discountAmount: Double
+    -grandTotal: Double
+    -isRerouted: Boolean
+    -extraDelayMins: Int
+    -createdAt: DateTime
+    +addOrderItem(item: MenuItem, qty: Int): void
+    +calculateDeliveryFee(distanceKm: Double, absorbedSurcharge: Boolean): void
+    +applyVoucher(v: Voucher): void
+    +recalculateTotals(): void
+    +markAsPlaced(): void
+}
+class OrderItem <<entity>> {
+    -orderItemId: String
+    -quantity: Int
+    -unitPrice: Double
+    +getLineTotal(): Double
+}
+class Hub <<entity>> {
+    -hubId: String
+    -hubName: String
+    -latitude: Double
+    -longitude: Double
+    -maxCapacity: Int
+    -currentActiveOrders: Int
+    +isBusy(): Boolean
+    +incrementActiveOrders(): void
+}
+class MenuItem <<entity>> {
+    -itemId: String
+    -brandId: String
+    -name: String
+    -price: Double
+    -isAvailable: Boolean
+}
+class Voucher <<entity>> {
+    -voucherCode: String
+    -discountType: String
+    -discountValue: Double
+    -minFoodSubtotal: Double
+    -expiryDate: DateTime
+    -isActive: Boolean
+    +isValidFor(foodSubtotal: Double): Boolean
+    +computeFoodDiscount(foodSubtotal: Double): Double
+}
+class Payment <<entity>> {
+    -paymentId: String
+    -paymentMethod: String
+    -amount: Double
+    -paymentStatus: String
+    -transactionRef: String
+    +markPaid(ref: String): void
+    +markPendingCOD(): void
+}
+
+class OrderRepository <<data access>> {
+    +saveOrderTransaction(order: Order, hub: Hub, voucher: Voucher): String
+}
+class HubCatalogRepository <<data access>> {
+    +findHubById(hubId: String): Hub
+    +findNearbyQuietHub(brandId: String, lat: Double, lng: Double): Hub
+    +findMenuItemsByIds(ids: List<String>): List<MenuItem>
+    +findVoucherByCode(code: String): Voucher
+}
+class PaymentGatewayAdapter <<adapter>> {
+    +authorize(method: String, amount: Double, token: String): PaymentResult
+}
+
+Order "1" *-- "1..*" OrderItem : contains >
+OrderItem "0..*" --> "1" MenuItem : references >
+Order "0..*" --> "1" Hub : assignedTo >
+Order "0..1" --> "0..1" Voucher : applies >
+Order "1" *-- "1" Payment : settledBy >
+
+CheckoutView --> OrderPlacementController
+OrderPlacementController --> Order
+OrderPlacementController --> Hub
+OrderPlacementController --> Voucher
+OrderPlacementController --> OrderRepository
+OrderPlacementController --> HubCatalogRepository
+OrderPlacementController --> PaymentGatewayAdapter
+
+@enduml

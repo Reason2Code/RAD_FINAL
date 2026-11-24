@@ -1,0 +1,65 @@
+@startuml
+skinparam rankdir TB
+skinparam defaultFontSize 12
+skinparam activityBorderColor #333
+skinparam activityBackgroundColor #f9f9f9
+skinparam diamondBorderColor #333
+skinparam diamondBackgroundColor #fff3cd
+
+title UC #3: Place an Order — Activity Diagram
+
+start
+:Select address & proceed to checkout;
+:Verify cart items availability;
+if (All available?) then (no)
+  :Prompt remove out-of-stock items;
+  stop
+else (yes)
+endif
+
+:Check hub workload;
+if (Hub busy?) then (yes)
+  if (Nearby quiet hub has brand?) then (yes)
+    :Prompt reroute to quiet hub;
+    if (Accept reroute?) then (yes)
+      :Reassign to quiet hub;
+    else (no)
+      stop
+    endif
+  else (no - exclusive brand)
+    :Prompt +20 min peak delay warning;
+    if (Consent to delay?) then (no)
+      stop
+    endif
+  endif
+endif
+
+:Call Maps API for distance;
+:Calculate food subtotal + delivery fee;
+
+if (Enter voucher code?) then (yes)
+  :Validate single voucher & min spend;
+  if (Valid?) then (yes)
+    :Apply discount to food subtotal only;
+  else (no)
+    :Show voucher error;
+  endif
+endif
+
+:Evaluate payment eligibility;
+:Customer selects payment method;
+
+if (Online gateway?) then (yes)
+  :Process payment via gateway;
+  if (Authorized?) then (no)
+    :Display payment declined;
+    stop
+  endif
+endif
+
+:Persist order;
+:Record payment & voucher redemption;
+:Increment hub active order count;
+:Display order confirmation & tracking ID;
+stop
+@enduml

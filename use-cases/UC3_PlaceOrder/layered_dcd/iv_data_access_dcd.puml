@@ -1,0 +1,23 @@
+@startuml iv_data_access_dcd
+skinparam rankdir TB
+skinparam defaultFontSize 12
+skinparam classAttributeIconSize 0
+skinparam classBorderColor #333
+skinparam classBackgroundColor #f9f9f9
+
+title UC #3: Layered Design Class Diagram - iv. Data Access Design Class Diagram
+
+class OrderRepository <<data access>> {
+    +saveOrderTransaction(order: Order, hub: Hub, voucher: Voucher): String
+}
+class HubCatalogRepository <<data access>> {
+    +findHubById(hubId: String): Hub
+    +findNearbyQuietHub(brandId: String, lat: Double, lng: Double): Hub
+    +findMenuItemsByIds(ids: List<String>): List<MenuItem>
+    +findVoucherByCode(code: String): Voucher
+}
+class PaymentGatewayAdapter <<adapter>> {
+    +authorize(method: String, amount: Double, token: String): PaymentResult
+}
+
+@enduml
