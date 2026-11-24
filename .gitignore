@@ -28,3 +28,6 @@ build/
 .devcontainer
 *.pdf
 *.png
+out
+deliverables
+database

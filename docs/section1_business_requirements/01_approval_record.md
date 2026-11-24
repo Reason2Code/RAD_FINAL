@@ -38,10 +38,7 @@ SaigonBite is a multi-brand food delivery platform that aggregates diverse virtu
 | Feedback Received on Part 1 (Lecturer Review) | What We Changed & Applied for Part 2 / Sprint 1 |
 | :--- | :--- |
 | Clarify financial fee absorption when rerouting orders from overloaded hubs. | Added Q1/A-01 in Section 1.4.2; SaigonBite subsidizes distance surcharges to protect customer experience during hub redirection. |
-| Ensure strict three-layer architectural separation in sequence diagrams. | Standardized View $
-ightarrow$ Controller $
-ightarrow$ Domain Service $
-ightarrow$ Repository pattern across all 6 use cases in Section III. |
+| Ensure strict three-layer architectural separation in sequence diagrams. | Standardized View → Controller → Domain Service → Repository pattern across all 6 use cases in Section III. |
 | Define clear transaction caps and fraud guardrails for Cash on Delivery (COD). | Established 500,000 VND COD cap; mandatory online gateway payment for higher balances (Q5/A-04). |
 | Strengthen CRUD verification matrix coverage for Customer-facing entities. | Completed Section 2.3.1 Customer Actor CRUD Verification Matrix covering `Customer`, `Address`, `Order`, `OrderItem`, `PaymentTransaction`, `Voucher`. |
 | Ensure traceability between User Stories and Use Cases. | Populated `Use Case Inventory` and `Traceability Matrix` in Excel Workbook; mapped `US-09` through `US-20` to UC #1, #3, #8, #10, #14, #16. |

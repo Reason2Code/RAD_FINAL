@@ -61,10 +61,12 @@ flowchart TD
 | Section 1.2: Org Chart & RACI Matrix | R | C | C |
 | Section 1.3: Gantt Timeline & Backlog | R | C | C |
 | Section 1.7: Requirements List (FR/NFR) | R | C | C |
-| Section 2.1: Global Analysis | C | R | R |
+| Section 2.1.1–2.1.5: Narrative, Users, Events, Actors, UC List | C | C | R |
+| Section 2.1.6: Use Case Diagram | C | C | R |
+| Section 2.1.7: Domain Model Class Diagram | C | R | C |
 | Section 2.3.1: CRUD Matrix (Customer) | R | C | C |
 | Section 2.3.2: CRUD Matrix (Kitchen/Shipper) | C | R | C |
-| Section 2.3.3: CRUD Matrix (Brand/Admin) | C | C | R |
+| Section 2.3.3 & 2.3.4: CRUD Matrix (Brand/Admin & Cross-Check) | C | C | R |
 | UC #1: Register Customer (9 artifacts) | R | I | I |
 | UC #3: Place an Order (9 artifacts) | R | I | I |
 | UC #8: Prepare Order / KDS (9 artifacts) | I | R | I |
