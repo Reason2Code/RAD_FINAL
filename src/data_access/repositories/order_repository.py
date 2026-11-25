@@ -16,3 +16,9 @@ class InMemoryOrderRepository:
 
     def find_by_id(self, order_id: str) -> Order | None:
         return self.orders.get(order_id)
+
+    def list_by_hub(self, hub_id: str) -> list[Order]:
+        return [o for o in self.orders.values() if o.hub_id == hub_id]
+
+    def list_all(self) -> list[Order]:
+        return list(self.orders.values())
