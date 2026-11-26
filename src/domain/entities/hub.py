@@ -27,3 +27,7 @@ class Hub:
         if self.is_busy():
             raise ValueError("Hub is BUSY: active orders reached 90% capacity")
         self.active_orders += 1
+
+    def release_capacity(self) -> None:
+        if self.active_orders > 0:
+            self.active_orders -= 1
