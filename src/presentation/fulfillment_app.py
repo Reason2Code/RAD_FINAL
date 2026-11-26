@@ -83,7 +83,11 @@ class FulfillmentApp:
             shipper_tab = ui.tab("UC #10: Shipper & COD")
         with ui.tab_panels(tabs, value=kds_tab).classes("w-full"):
             with ui.tab_panel(kds_tab):
-                KitchenDisplayView(self.kitchen_controller, hub_id="HUB-001").build()
+                KitchenDisplayView(
+                    self.kitchen_controller,
+                    hub_id="HUB-001",
+                    on_order_ready=self.delivery_controller.create_dispatch_offer,
+                ).build()
             with ui.tab_panel(shipper_tab):
                 ShipperDeliveryView(self.delivery_controller, shipper_id="SHP-001").build()
 

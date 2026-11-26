@@ -14,7 +14,7 @@ class KitchenFulfillmentService:
     def __init__(self, repositories: RepositoryBundle):
         self.repos = repositories
 
-    def ingest_placed_order(self, order_id: str) -> KitchenOrder:
+    def ingest_placed_order(self, order_id: str, capacity_already_reserved: bool = False) -> KitchenOrder:
         """Accepts a PLACED order into the hub KDS, enforcing the 90% capacity throttle."""
         order = self.repos.orders.find_by_id(order_id)
         if order is None:
@@ -25,7 +25,7 @@ class KitchenFulfillmentService:
         hub = self.repos.hubs.find_by_id(order.hub_id)
         if hub is None:
             raise ValueError(f"Hub {order.hub_id} not found")
-        if hub.is_busy():
+        if not capacity_already_reserved and hub.is_busy():
             raise ValueError(
                 f"Hub {hub.hub_id} is BUSY (>=90% capacity: {hub.active_orders}/{hub.capacity}); "
                 "order throttled"
@@ -47,6 +47,13 @@ class KitchenFulfillmentService:
         self.repos.kitchen.save_kitchen_order(kitchen_order)
         self.repos.orders.save(order)
         return kitchen_order
+
+    def list_active_kitchen_orders(self, hub_id: str) -> list[KitchenOrder]:
+        return [
+            ko
+            for ko in self.repos.kitchen.kitchen_orders.values()
+            if ko.hub_id == hub_id and ko.rack_slot is None
+        ]
 
     def get_station_queue(self, hub_id: str, station: KitchenStation) -> list[PrepTicket]:
         return self.repos.kitchen.list_station_queue(hub_id, station)
