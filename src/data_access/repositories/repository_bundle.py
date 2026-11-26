@@ -8,6 +8,8 @@ from .hub_repository import InMemoryHubRepository
 from .menu_repository import InMemoryMenuRepository
 from .order_repository import InMemoryOrderRepository
 from .voucher_repository import InMemoryVoucherRepository
+from .virtual_brand_repository import InMemoryVirtualBrandRepository
+from .menu_item_repository import InMemoryMenuItemRepository
 
 
 @dataclass
@@ -17,3 +19,5 @@ class RepositoryBundle:
     menu_items: InMemoryMenuRepository
     orders: InMemoryOrderRepository
     vouchers: InMemoryVoucherRepository
+    brands: InMemoryVirtualBrandRepository
+    items: InMemoryMenuItemRepository
