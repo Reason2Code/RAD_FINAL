@@ -44,6 +44,17 @@ class CashLedgerService:
             raise ValueError(f"Shipper {shipper_id} not found")
         return shipper.daily_cash_balance
 
+    def lock_shift_if_unremitted(self, shipper_id: str) -> bool:
+        """Locks shipper from new shifts when unremitted COD cash remains (Assumption A-05)."""
+        shipper = self.repos.deliveries.find_shipper(shipper_id)
+        if shipper is None:
+            raise ValueError(f"Shipper {shipper_id} not found")
+        if shipper.daily_cash_balance > money(0):
+            shipper.shift_locked = True
+            self.repos.deliveries.save_shipper(shipper)
+            return True
+        return False
+
     def reconcile_shift_cash(
         self, shipper_id: str, deposited_amount: Decimal
     ) -> CashLedgerEntry:

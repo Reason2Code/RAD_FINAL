@@ -199,6 +199,90 @@ class TestFulfillmentPostConditions(unittest.TestCase):
         self.assertEqual(r3.status, DeliveryStatus.FAILED_DELIVERY.value)
         self.assertEqual(order.state, OrderState.FAILED_DELIVERY)
 
+    # TC-10 (UC #10 / A-04): COD cap > 500,000 VND rejected by CashLedgerService
+    def test_cod_cap_rejected_over_500k(self) -> None:
+        with self.assertRaisesRegex(ValueError, "500000"):
+            self.cash_service.record_cod_collection("SHP-001", "ORD-BIG", Decimal("550000"))
+
+    # TC-11 (UC #10 / A-05): Unremitted COD locks shift and blocks next dispatch until exact deposit
+    def test_shift_lockout_and_remittance_mismatch(self) -> None:
+        self.cash_service.record_cod_collection("SHP-001", "ORD-001", Decimal("150000"))
+        self.assertTrue(self.delivery_ctrl.end_shift_check("SHP-001"))
+
+        order = self._create_placed_order(PaymentMethod.DOMESTIC_GATEWAY)
+        ko = self.kitchen_ctrl.ingest_order(order.order_id)
+        for t in ko.tickets:
+            self.kitchen_ctrl.start_item_prep(t.ticket_id, "COOK-01")
+            self.kitchen_ctrl.complete_item_prep(t.ticket_id)
+        self.kitchen_ctrl.mark_order_ready(order.order_id, "RACK-E1")
+        offer = self.delivery_ctrl.create_dispatch_offer(order.order_id)
+
+        with self.assertRaisesRegex(ValueError, "locked"):
+            self.delivery_ctrl.accept_dispatch(offer.assignment_id, "SHP-001")
+
+        with self.assertRaisesRegex(ValueError, "does not match"):
+            self.delivery_ctrl.reconcile_shift_cash("SHP-001", 100000.0)
+
+        self.delivery_ctrl.reconcile_shift_cash("SHP-001", 150000.0)
+        assigned = self.delivery_ctrl.accept_dispatch(offer.assignment_id, "SHP-001")
+        self.assertEqual(assigned.shipper_id, "SHP-001")
+
+    # TC-12 (E2E Integration): UC #3 (26 -> 27/30 capacity) -> UC #8 KDS -> UC #10 Shipper COD
+    def test_end_to_end_uc3_to_uc8_to_uc10_at_90_percent_boundary(self) -> None:
+        from src.controllers.cart_item_dto import CartItemDTO
+        from src.controllers.order_controller import OrderPlacementController
+        from src.domain.entities.local_customer import LocalCustomer
+        from src.domain.services.order_service import OrderPlacementService
+        from src.domain.services.pricing_engine import PricingEngine
+
+        class _StubMaps:
+            def calculate_distance_km(self, *args):
+                return 2.0
+
+        class _StubGateway:
+            def authorize(self, *args):
+                return {"success": True, "reference": "TXN-E2E"}
+
+        hub = self.repos.hubs.find_by_id("HUB-001")
+        assert hub is not None
+        hub.active_orders = 26  # 26/30 < 90%; next order pushes to 27/30 (90%)
+        self.repos.hubs.save(hub)
+        self.repos.menu_items.item_to_hub = {"MI-001": "HUB-001", "MI-002": "HUB-001"}
+
+        cust = LocalCustomer(full_name="E2E User", phone_number="0901234567", password_hash="h")
+        addr = CustomerAddress("123 Le Loi", "District 1", AddressType.HOME)
+        cust.add_address(addr)
+        self.repos.customers.save_account(cust)
+
+        order_ctrl = OrderPlacementController(
+            OrderPlacementService(PricingEngine(), _StubMaps(), _StubGateway(), self.repos)
+        )
+        checkout = order_ctrl.prepare_checkout(
+            cust,
+            addr.address_id,
+            [CartItemDTO("MI-001", "BR-001", "Pho Bo Dac Biet", Decimal("75000"), 2)],
+        )
+        placed = order_ctrl.submit_order(checkout.order, PaymentMethod.COD, None)
+        self.assertEqual(hub.active_orders, 27)
+
+        # Ingest into UC #8 KDS without double-rejecting already-reserved capacity
+        ko = self.kitchen_ctrl.ingest_order(placed.order_id, capacity_already_reserved=True)
+        for t in ko.tickets:
+            self.kitchen_ctrl.start_item_prep(t.ticket_id, "COOK-01")
+            self.kitchen_ctrl.complete_item_prep(t.ticket_id)
+        staged = self.kitchen_ctrl.mark_order_ready(placed.order_id, "RACK-Z1")
+        self.assertEqual(hub.active_orders, 26)
+        assert staged.qr_code is not None
+
+        offer = self.delivery_ctrl.create_dispatch_offer(placed.order_id)
+        self.delivery_ctrl.accept_dispatch(offer.assignment_id, "SHP-001")
+        self.delivery_ctrl.confirm_pickup(offer.assignment_id, "SHP-001", staged.qr_code)
+        delivered = self.delivery_ctrl.confirm_dropoff(
+            offer.assignment_id, "OTP-7777", float(placed.grand_total())
+        )
+        self.assertEqual(delivered.status, DeliveryStatus.DELIVERED.value)
+        self.assertEqual(placed.state, OrderState.DELIVERED)
+
 
 if __name__ == "__main__":
     unittest.main()

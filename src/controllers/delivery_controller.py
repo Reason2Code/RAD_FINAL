@@ -33,6 +33,9 @@ class ShipperDeliveryController:
             failed_attempts=assignment.failed_contact_attempts,
         )
 
+    def list_assignments(self) -> list[DispatchOfferDTO]:
+        return [self._to_dto(a) for a in self.dispatch_service.repos.deliveries.list_assignments()]
+
     def create_dispatch_offer(self, order_id: str) -> DispatchOfferDTO:
         assignment = self.dispatch_service.create_dispatch_offer(order_id)
         return self._to_dto(assignment)
@@ -75,6 +78,9 @@ class ShipperDeliveryController:
 
     def get_cash_balance(self, shipper_id: str) -> float:
         return float(self.cash_ledger_service.get_unremitted_balance(shipper_id))
+
+    def end_shift_check(self, shipper_id: str) -> bool:
+        return self.cash_ledger_service.lock_shift_if_unremitted(shipper_id)
 
     def reconcile_shift_cash(self, shipper_id: str, deposited_vnd: float) -> CashLedgerEntry:
         return self.cash_ledger_service.reconcile_shift_cash(

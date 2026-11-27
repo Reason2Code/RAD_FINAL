@@ -13,8 +13,13 @@ class KitchenOrderController:
     def __init__(self, service: KitchenFulfillmentService):
         self.service = service
 
-    def ingest_order(self, order_id: str) -> KitchenOrder:
-        return self.service.ingest_placed_order(order_id)
+    def ingest_order(self, order_id: str, capacity_already_reserved: bool = False) -> KitchenOrder:
+        return self.service.ingest_placed_order(
+            order_id, capacity_already_reserved=capacity_already_reserved
+        )
+
+    def list_active_orders(self, hub_id: str) -> list[KitchenOrder]:
+        return self.service.list_active_kitchen_orders(hub_id)
 
     def get_station_queue(self, hub_id: str, station: KitchenStation) -> list[StationTicketDTO]:
         tickets = self.service.get_station_queue(hub_id, station)
@@ -23,6 +28,7 @@ class KitchenOrderController:
                 ticket_id=t.ticket_id,
                 order_id=t.order_id,
                 hub_id=t.hub_id,
+                menu_item_id=t.menu_item_id,
                 item_name=t.item_name,
                 quantity=t.quantity,
                 station=t.station.value,
@@ -38,6 +44,7 @@ class KitchenOrderController:
             ticket_id=ticket.ticket_id,
             order_id=ticket.order_id,
             hub_id=ticket.hub_id,
+            menu_item_id=ticket.menu_item_id,
             item_name=ticket.item_name,
             quantity=ticket.quantity,
             station=ticket.station.value,
@@ -51,6 +58,7 @@ class KitchenOrderController:
             ticket_id=ticket.ticket_id,
             order_id=ticket.order_id,
             hub_id=ticket.hub_id,
+            menu_item_id=ticket.menu_item_id,
             item_name=ticket.item_name,
             quantity=ticket.quantity,
             station=ticket.station.value,

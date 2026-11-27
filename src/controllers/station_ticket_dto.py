@@ -9,6 +9,7 @@ class StationTicketDTO:
     ticket_id: str
     order_id: str
     hub_id: str
+    menu_item_id: str
     item_name: str
     quantity: int
     station: str
