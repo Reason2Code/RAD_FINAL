@@ -97,3 +97,36 @@ class Order:
         if self.state is not OrderState.PLACED:
             raise ValueError("Only PLACED orders can be cancelled")
         self.state = OrderState.CANCELLED
+
+    # Fulfillment lifecycle transitions (UC #8 & UC #10, author: 524H0023)
+    def confirm(self) -> None:
+        if self.state is not OrderState.PLACED:
+            raise ValueError("Only PLACED orders can be confirmed for kitchen prep")
+        self.state = OrderState.CONFIRMED
+
+    def start_preparing(self) -> None:
+        if self.state not in (OrderState.PLACED, OrderState.CONFIRMED):
+            raise ValueError("Order must be PLACED or CONFIRMED to start preparing")
+        self.state = OrderState.PREPARING
+
+    def mark_ready_for_pickup(self) -> None:
+        if self.state is not OrderState.PREPARING:
+            raise ValueError("Order must be PREPARING before marking READY_FOR_PICKUP")
+        self.state = OrderState.READY_FOR_PICKUP
+
+    def mark_in_transit(self) -> None:
+        if self.state is not OrderState.READY_FOR_PICKUP:
+            raise ValueError("Order must be READY_FOR_PICKUP before shipper pickup")
+        self.state = OrderState.IN_TRANSIT
+
+    def mark_delivered(self) -> None:
+        if self.state is not OrderState.IN_TRANSIT:
+            raise ValueError("Order must be IN_TRANSIT before delivery confirmation")
+        self.state = OrderState.DELIVERED
+        if self.payment and self.payment.method is PaymentMethod.COD:
+            self.payment.state = PaymentState.COD_COLLECTED
+
+    def mark_failed_delivery(self) -> None:
+        if self.state is not OrderState.IN_TRANSIT:
+            raise ValueError("Order must be IN_TRANSIT to mark FAILED_DELIVERY")
+        self.state = OrderState.FAILED_DELIVERY

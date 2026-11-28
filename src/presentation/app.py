@@ -7,14 +7,23 @@ from src.presentation.components.layout import Layout
 from src.presentation.pages.home_page import HomePage
 from src.presentation.pages.registration_page import RegistrationPage
 from src.presentation.pages.checkout_page import CheckoutPage
+from src.presentation.pages.kitchen_page import KitchenPage
+from src.presentation.pages.shipper_page import ShipperPage
 
 from src.controllers.customer_controller import CustomerAccountController
 from src.controllers.order_controller import OrderPlacementController
+from src.controllers.kitchen_controller import KitchenOrderController
+from src.controllers.delivery_controller import ShipperDeliveryController
 from src.domain.entities.hub import Hub
+from src.domain.entities.order_enums import OrderState
+from src.domain.entities.shipper import Shipper
 from src.domain.entities.voucher import Voucher
 from src.domain.services.customer_service import CustomerService
 from src.domain.services.order_service import OrderPlacementService
 from src.domain.services.pricing_engine import PricingEngine
+from src.domain.services.kitchen_service import KitchenFulfillmentService
+from src.domain.services.cash_ledger_service import CashLedgerService
+from src.domain.services.delivery_service import DeliveryDispatchService
 from src.data_access.repositories.customer_repository import InMemoryCustomerRepository
 from src.data_access.repositories.hub_repository import InMemoryHubRepository
 from src.data_access.repositories.menu_repository import InMemoryMenuRepository
@@ -73,13 +82,17 @@ def seed_data() -> RepositoryBundle:
     )
     voucher_repo.save(voucher)
 
-    return RepositoryBundle(
+    bundle = RepositoryBundle(
         customers=customer_repo,
         hubs=hub_repo,
         menu_items=menu_repo,
         orders=order_repo,
         vouchers=voucher_repo,
     )
+    bundle.deliveries.save_shipper(
+        Shipper("SHP-001", "Le Minh Tuan", "0909888777", "59X3-123.45", 10.7780, 106.7015)
+    )
+    return bundle
 
 
 # Initialize services
@@ -95,8 +108,14 @@ order_service = OrderPlacementService(
     payment_gateway=DemoPaymentGateway(),
     repositories=repos,
 )
+kitchen_service = KitchenFulfillmentService(repos)
+cash_ledger_service = CashLedgerService(repos)
+delivery_service = DeliveryDispatchService(repos, cash_ledger_service)
+
 customer_ctrl = CustomerAccountController(customer_service)
 order_ctrl = OrderPlacementController(order_service)
+kitchen_ctrl = KitchenOrderController(kitchen_service)
+delivery_ctrl = ShipperDeliveryController(delivery_service, cash_ledger_service)
 
 # Global state
 current_customer = None
@@ -108,6 +127,8 @@ def create_layout() -> Layout:
     layout.add_nav_item('Home', '/', lambda: ui.navigate.to('/'))
     layout.add_nav_item('Register', '/register', lambda: ui.navigate.to('/register'))
     layout.add_nav_item('Checkout', '/checkout', lambda: ui.navigate.to('/checkout'))
+    layout.add_nav_item('Kitchen KDS', '/kitchen', lambda: ui.navigate.to('/kitchen'))
+    layout.add_nav_item('Shipper', '/shipper', lambda: ui.navigate.to('/shipper'))
     return layout
 
 
@@ -186,16 +207,59 @@ def addresses_page():
             ui.label('Address management coming soon...').classes('text-center text-gray-500')
 
 
+@ui.page('/kitchen')
+def kitchen_page_route():
+    # Auto-ingest newly PLACED orders from UC #3 checkout into UC #8 KDS
+    for order in repos.orders.list_all():
+        if order.state is OrderState.PLACED:
+            kitchen_ctrl.ingest_order(order.order_id, capacity_already_reserved=True)
+    layout = create_layout()
+    if current_customer:
+        layout.set_user_info({'name': current_customer.full_name, 'id': current_customer.customer_id})
+    layout.build()
+    KitchenPage(
+        layout,
+        kitchen_ctrl,
+        hub_id='HUB-001',
+        on_order_ready=delivery_ctrl.create_dispatch_offer,
+    ).show()
+
+
+@ui.page('/shipper')
+def shipper_page_route():
+    layout = create_layout()
+    if current_customer:
+        layout.set_user_info({'name': current_customer.full_name, 'id': current_customer.customer_id})
+    layout.build()
+    ShipperPage(layout, delivery_ctrl, shipper_id='SHP-001').show()
+
+
 @ui.page('/track/{order_id}')
 def track_page(order_id: str):
     layout = create_layout()
     if current_customer:
         layout.set_user_info({'name': current_customer.full_name, 'id': current_customer.customer_id})
     layout.build()
+    order = repos.orders.find_by_id(order_id)
+    kitchen_order = repos.kitchen.find_kitchen_order(order_id)
+    assignment = repos.deliveries.find_assignment_by_order(order_id)
     with layout.content_container:
-        with ui.column().classes('w-full max-w-4xl mx-auto gap-6'):
-            ui.label(f'Track Order: {order_id}').classes('text-h4 text-center mb-4')
-            ui.label('Order tracking coming soon...').classes('text-center text-gray-500')
+        with ui.column().classes('w-full max-w-3xl mx-auto gap-4'):
+            ui.label(f'Track Order: {order_id}').classes('text-h4 text-center mb-2')
+            if order is None:
+                ui.label('Order not found.').classes('text-center text-red-600')
+            else:
+                with ui.card().classes('w-full p-4'):
+                    ui.label(f'Status: {order.state.value}').classes('text-lg font-bold')
+                    ui.label(f'Hub: {order.hub_id} | Grand Total: {order.grand_total():,.0f} VND')
+                    if kitchen_order and kitchen_order.rack_slot:
+                        ui.label(
+                            f'Pickup Rack: {kitchen_order.rack_slot} (QR: {kitchen_order.qr_code})'
+                        )
+                    if assignment:
+                        ui.label(
+                            f'Delivery: {assignment.status.value} | Shipper: {assignment.shipper_id or "Unassigned"}'
+                        )
 
 
 if __name__ in {"__main__", "__mp_main__"}:
