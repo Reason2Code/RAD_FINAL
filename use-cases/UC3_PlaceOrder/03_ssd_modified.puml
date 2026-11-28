@@ -1,0 +1,114 @@
+@startuml
+' Author: Nguyễn Việt Anh (524H0003)
+' Modified Sequence Diagram - UC #3: Place an Order
+' Includes Data Access Layer (Repository) per Section IV requirements
+skinparam rankdir TB
+skinparam defaultFontSize 12
+skinparam shadowing false
+skinparam sequenceMessageAlign center
+
+title Modified System Sequence Diagram - UC #3: Place an Order (with Data Access)
+
+actor "Customer" as Cust
+participant ":System" as Sys
+participant ":Maps API" as Maps
+participant ":Payment Gateway" as PayGW
+participant ":OrderRepository" as OrdRepo
+participant ":HubCatalogRepository" as CatRepo
+participant ":CustomerRepository" as CustRepo
+participant ":VoucherRepository" as VoucherRepo
+
+Cust -> Sys : initiateCheckout(customerId, addressId, cartItems)
+activate Sys
+Sys -> CustRepo : findAccountById(customerId)
+activate CustRepo
+CustRepo --> Sys : CustomerAccount
+deactivate CustRepo
+
+Sys -> CatRepo : findMenuItemsByIds(itemIds)
+activate CatRepo
+CatRepo --> Sys : List<MenuItem> (all AVAILABLE)
+deactivate CatRepo
+
+Sys -> CatRepo : findHubById(primaryHubId)
+activate CatRepo
+CatRepo --> Sys : Hub
+deactivate CatRepo
+
+Sys -> Maps : calculateDistance(hubCoords, addressCoords)
+activate Maps
+Maps --> Sys : distanceResult(distanceKm, estimatedMins)
+deactivate Maps
+
+Sys -> CatRepo : findVoucherByCode(voucherCode) [if provided]
+activate CatRepo
+CatRepo --> Sys : Voucher (or null)
+deactivate CatRepo
+
+Sys --> Cust : checkoutSummary(hubStatus, rerouteOrDelayPrompt, priceBreakdown, allowedPaymentMethods)
+deactivate Sys
+
+opt Hub BUSY (Reroute or +20m Delay)
+  Cust -> Sys : confirmHubRoutingOption(choice)
+  activate Sys
+  Sys -> CatRepo : findNearbyQuietHub(brandId, lat, lng)
+  activate CatRepo
+  CatRepo --> Sys : Hub (quiet hub)
+  deactivate CatRepo
+  Sys -> Maps : calculateDistance(quietHubCoords, addressCoords)
+  activate Maps
+  Maps --> Sys : distanceResult(newDistanceKm)
+  deactivate Maps
+  Sys --> Cust : updatedCheckoutSummary(assignedHubId, revisedPriceBreakdown)
+  deactivate Sys
+end
+
+opt Apply Single Voucher
+  Cust -> Sys : applyVoucher(voucherCode)
+  activate Sys
+  Sys -> CatRepo : findVoucherByCode(voucherCode)
+  activate CatRepo
+  CatRepo --> Sys : Voucher
+  deactivate CatRepo
+  Sys --> Cust : voucherAppliedResult(discountAmount, newGrandTotal)
+  deactivate Sys
+end
+
+Cust -> Sys : placeOrder(paymentMethod, paymentToken)
+activate Sys
+alt Online Payment
+  Sys -> PayGW : authorizePayment(amount, currency, paymentToken)
+  activate PayGW
+  PayGW --> Sys : paymentResponse(status=SUCCESS, transactionRef)
+  deactivate PayGW
+  Sys -> OrdRepo : savePaymentTransaction(transactionRef, AUTHORIZED)
+  activate OrdRepo
+  OrdRepo --> Sys : saved
+  deactivate OrdRepo
+else COD
+  Sys -> OrdRepo : savePaymentTransaction(null, COD_PENDING)
+  activate OrdRepo
+  OrdRepo --> Sys : saved
+  deactivate OrdRepo
+end
+
+Sys -> OrdRepo : saveOrderTransaction(order, hub, voucher)
+activate OrdRepo
+OrdRepo --> Sys : orderId
+deactivate OrdRepo
+
+Sys -> CatRepo : incrementHubActiveOrders(hubId)
+activate CatRepo
+CatRepo --> Sys : updated
+deactivate CatRepo
+
+if Voucher Applied
+  Sys -> VoucherRepo : incrementVoucherUsage(voucherId)
+  activate VoucherRepo
+  VoucherRepo --> Sys : updated
+  deactivate VoucherRepo
+end
+
+Sys --> Cust : orderConfirmation(orderId, status=PLACED, eta)
+deactivate Sys
+@enduml
