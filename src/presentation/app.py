@@ -9,14 +9,22 @@ from src.presentation.pages.registration_page import RegistrationPage
 from src.presentation.pages.checkout_page import CheckoutPage
 from src.presentation.pages.kitchen_page import KitchenPage
 from src.presentation.pages.shipper_page import ShipperPage
+from src.presentation.pages.catalog_page import CatalogPage
+from src.presentation.pages.brand_detail_page import BrandDetailPage
+from src.presentation.pages.reporting_page import ReportingPage
 
 from src.controllers.customer_controller import CustomerAccountController
 from src.controllers.order_controller import OrderPlacementController
 from src.controllers.kitchen_controller import KitchenOrderController
 from src.controllers.delivery_controller import ShipperDeliveryController
+from src.controllers.menu_catalog_controller import MenuCatalogController
+from src.controllers.management_report_controller import ManagementReportController
+from src.domain.entities.catalog_enums import MenuItemState, StationType
 from src.domain.entities.hub import Hub
+from src.domain.entities.menu_item import MenuItem
 from src.domain.entities.order_enums import OrderState
 from src.domain.entities.shipper import Shipper
+from src.domain.entities.virtual_brand import VirtualBrand
 from src.domain.entities.voucher import Voucher
 from src.domain.services.customer_service import CustomerService
 from src.domain.services.order_service import OrderPlacementService
@@ -24,10 +32,13 @@ from src.domain.services.pricing_engine import PricingEngine
 from src.domain.services.kitchen_service import KitchenFulfillmentService
 from src.domain.services.cash_ledger_service import CashLedgerService
 from src.domain.services.delivery_service import DeliveryDispatchService
+from src.domain.services.catalog_service import CatalogService
+from src.domain.services.report_analytics_service import ReportAnalyticsService
 from src.data_access.repositories.customer_repository import InMemoryCustomerRepository
 from src.data_access.repositories.hub_repository import InMemoryHubRepository
 from src.data_access.repositories.menu_repository import InMemoryMenuRepository
 from src.data_access.repositories.order_repository import InMemoryOrderRepository
+from src.data_access.repositories.reporting_repository import InMemoryReportingRepository
 from src.data_access.repositories.repository_bundle import RepositoryBundle
 from src.data_access.repositories.voucher_repository import InMemoryVoucherRepository
 from decimal import Decimal
@@ -92,6 +103,57 @@ def seed_data() -> RepositoryBundle:
     bundle.deliveries.save_shipper(
         Shipper("SHP-001", "Le Minh Tuan", "0909888777", "59X3-123.45", 10.7780, 106.7015)
     )
+    bundle.hubs.save(Hub("HUB-002", "District 7 South Hub", "District 7", 10.7340, 106.7218, capacity=25))
+    bundle.brands.save(
+        VirtualBrand(
+            brand_id="BR-001",
+            brand_name="Phở Chợ Lớn",
+            assigned_hub_id="HUB-001",
+            cuisine_type="Traditional Vietnamese Pho",
+            brand_description="Broth-focused / Slow-simmered noodle bowls",
+        )
+    )
+    bundle.brands.save(
+        VirtualBrand(
+            brand_id="BR-002",
+            brand_name="Bánh Mì Giòn Saigon",
+            assigned_hub_id="HUB-001",
+            cuisine_type="Street Food & Sandwiches",
+            brand_description="Charcoal-grilled pork and classic Saigon banh mi",
+        )
+    )
+    bundle.items.save(
+        MenuItem(
+            item_id="MI-001",
+            brand_id="BR-001",
+            item_name="Phở Bò Đặc Biệt",
+            item_description="Special beef noodle soup with brisket and rare steak",
+            station_type=StationType.BROTH,
+            item_base_price=Decimal("75000"),
+        )
+    )
+    bundle.items.save(
+        MenuItem(
+            item_id="MI-002",
+            brand_id="BR-002",
+            item_name="Bánh Mì Thịt Nướng",
+            item_description="Crispy baguette with lemongrass charcoal-grilled pork",
+            station_type=StationType.GRILL,
+            item_base_price=Decimal("45000"),
+        )
+    )
+    bundle.items.save(
+        MenuItem(
+            item_id="MI-003",
+            brand_id="BR-001",
+            item_name="Phở Gà Ta",
+            item_description="Free-range chicken pho with ginger fish sauce",
+            station_type=StationType.BROTH,
+            item_base_price=Decimal("68000"),
+            is_available=False,
+            item_state=MenuItemState.OUT_OF_STOCK,
+        )
+    )
     return bundle
 
 
@@ -111,11 +173,25 @@ order_service = OrderPlacementService(
 kitchen_service = KitchenFulfillmentService(repos)
 cash_ledger_service = CashLedgerService(repos)
 delivery_service = DeliveryDispatchService(repos, cash_ledger_service)
+reporting_repo = InMemoryReportingRepository(
+    order_repository=repos.orders,
+    hub_repository=repos.hubs,
+    brand_repository=repos.brands,
+)
+catalog_service = CatalogService(
+    brand_repository=repos.brands,
+    menu_item_repository=repos.items,
+    hub_repository=repos.hubs,
+    legacy_menu_repository=repos.menu_items,
+)
+report_service = ReportAnalyticsService(reporting_repo)
 
 customer_ctrl = CustomerAccountController(customer_service)
 order_ctrl = OrderPlacementController(order_service)
 kitchen_ctrl = KitchenOrderController(kitchen_service)
 delivery_ctrl = ShipperDeliveryController(delivery_service, cash_ledger_service)
+catalog_ctrl = MenuCatalogController(catalog_service)
+report_ctrl = ManagementReportController(report_service)
 
 # Global state
 current_customer = None
@@ -129,6 +205,8 @@ def create_layout() -> Layout:
     layout.add_nav_item('Checkout', '/checkout', lambda: ui.navigate.to('/checkout'))
     layout.add_nav_item('Kitchen KDS', '/kitchen', lambda: ui.navigate.to('/kitchen'))
     layout.add_nav_item('Shipper', '/shipper', lambda: ui.navigate.to('/shipper'))
+    layout.add_nav_item('Catalog', '/catalog', lambda: ui.navigate.to('/catalog'))
+    layout.add_nav_item('Reports', '/reports', lambda: ui.navigate.to('/reports'))
     return layout
 
 
@@ -232,6 +310,33 @@ def shipper_page_route():
         layout.set_user_info({'name': current_customer.full_name, 'id': current_customer.customer_id})
     layout.build()
     ShipperPage(layout, delivery_ctrl, shipper_id='SHP-001').show()
+
+
+@ui.page('/catalog')
+def catalog_page_route():
+    layout = create_layout()
+    if current_customer:
+        layout.set_user_info({'name': current_customer.full_name, 'id': current_customer.customer_id})
+    layout.build()
+    CatalogPage(layout, catalog_ctrl).show()
+
+
+@ui.page('/catalog/{brand_id}')
+def brand_detail_page_route(brand_id: str):
+    layout = create_layout()
+    if current_customer:
+        layout.set_user_info({'name': current_customer.full_name, 'id': current_customer.customer_id})
+    layout.build()
+    BrandDetailPage(layout, catalog_ctrl, brand_id=brand_id).show()
+
+
+@ui.page('/reports')
+def reports_page_route():
+    layout = create_layout()
+    if current_customer:
+        layout.set_user_info({'name': current_customer.full_name, 'id': current_customer.customer_id})
+    layout.build()
+    ReportingPage(layout, report_ctrl).show()
 
 
 @ui.page('/track/{order_id}')
