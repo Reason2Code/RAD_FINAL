@@ -1,10 +1,11 @@
-"""Main NiceGUI application for SaigonBite with new component architecture."""
+"""Main NiceGUI application for SaigonBite with unified 6-UC routes (authors: 524H0003, 524H0023, 524H0006)."""
 from __future__ import annotations
 
 from nicegui import ui, app
 
 from src.presentation.components.layout import Layout
 from src.presentation.pages.home_page import HomePage
+from src.presentation.pages.login_page import LoginPage
 from src.presentation.pages.registration_page import RegistrationPage
 from src.presentation.pages.checkout_page import CheckoutPage
 from src.presentation.pages.kitchen_page import KitchenPage
@@ -13,6 +14,7 @@ from src.presentation.pages.catalog_page import CatalogPage
 from src.presentation.pages.brand_detail_page import BrandDetailPage
 from src.presentation.pages.reporting_page import ReportingPage
 
+from src.controllers.address_dto import AddressDTO
 from src.controllers.customer_controller import CustomerAccountController
 from src.controllers.order_controller import OrderPlacementController
 from src.controllers.kitchen_controller import KitchenOrderController
@@ -20,7 +22,10 @@ from src.controllers.delivery_controller import ShipperDeliveryController
 from src.controllers.menu_catalog_controller import MenuCatalogController
 from src.controllers.management_report_controller import ManagementReportController
 from src.domain.entities.catalog_enums import MenuItemState, StationType
+from src.domain.entities.customer_address import CustomerAddress
+from src.domain.entities.customer_enums import AccountState, AddressType
 from src.domain.entities.hub import Hub
+from src.domain.entities.local_customer import LocalCustomer
 from src.domain.entities.menu_item import MenuItem
 from src.domain.entities.order_enums import OrderState
 from src.domain.entities.shipper import Shipper
@@ -100,6 +105,24 @@ def seed_data() -> RepositoryBundle:
         orders=order_repo,
         vouchers=voucher_repo,
     )
+    # Seed a ready-to-use demo customer for quick login & checkout demo
+    demo_customer = LocalCustomer(
+        customer_id="CUST-DEMO-01",
+        full_name="Nguyen Van A",
+        phone_number="0901234567",
+        password_hash="demo123",
+        account_state=AccountState.ACTIVE,
+    )
+    demo_addr = CustomerAddress(
+        street="123 Le Loi",
+        district="District 1",
+        location_type=AddressType.HOME,
+        is_default=True,
+        delivery_note="Call at guard gate",
+    )
+    demo_customer.add_address(demo_addr)
+    bundle.customers.save_address(demo_customer, demo_addr)
+
     bundle.deliveries.save_shipper(
         Shipper("SHP-001", "Le Minh Tuan", "0909888777", "59X3-123.45", 10.7780, 106.7015)
     )
@@ -199,9 +222,9 @@ current_customer = None
 
 def create_layout() -> Layout:
     """Create a new layout instance for each page."""
-    layout = Layout('SaigonBite')
+    layout = Layout('SaigonBite', on_logout=on_logout)
     layout.add_nav_item('Home', '/', lambda: ui.navigate.to('/'))
-    layout.add_nav_item('Register', '/register', lambda: ui.navigate.to('/register'))
+    layout.add_nav_item('Menu', '/menu', lambda: ui.navigate.to('/menu'))
     layout.add_nav_item('Checkout', '/checkout', lambda: ui.navigate.to('/checkout'))
     layout.add_nav_item('Kitchen KDS', '/kitchen', lambda: ui.navigate.to('/kitchen'))
     layout.add_nav_item('Shipper', '/shipper', lambda: ui.navigate.to('/shipper'))
@@ -211,18 +234,16 @@ def create_layout() -> Layout:
 
 
 def on_registration_complete(customer) -> None:
-    """Callback when registration is complete."""
-    global current_customer, checkout_page_instance
+    """Callback when registration or login is complete."""
+    global current_customer
     current_customer = customer
-    checkout_page_instance = CheckoutPage(create_layout(), order_ctrl, customer)
     ui.navigate.to('/checkout')
 
 
 def on_logout() -> None:
     """Handle logout."""
-    global current_customer, checkout_page_instance
+    global current_customer
     current_customer = None
-    checkout_page_instance = None
     ui.navigate.to('/')
 
 
@@ -235,6 +256,15 @@ def main_page():
     layout.build()
     home_page = HomePage(layout)
     home_page.show()
+
+
+@ui.page('/login')
+def login_page_route():
+    layout = create_layout()
+    if current_customer:
+        layout.set_user_info({'name': current_customer.full_name, 'id': current_customer.customer_id})
+    layout.build()
+    LoginPage(layout, customer_ctrl, on_login=on_registration_complete).show()
 
 
 @ui.page('/register')
@@ -251,38 +281,88 @@ def register_page():
 def checkout_page_route():
     global current_customer
     if current_customer is None:
-        ui.navigate.to('/register')
+        ui.navigate.to('/login')
         return
 
     layout = create_layout()
     layout.set_user_info({'name': current_customer.full_name, 'id': current_customer.customer_id})
     layout.build()
 
-    # Create new checkout page instance each time (don't cache - layout changes)
     checkout_page = CheckoutPage(layout, order_ctrl, current_customer)
     checkout_page.show()
+
+
 @ui.page('/menu')
 def menu_page():
     layout = create_layout()
     if current_customer:
         layout.set_user_info({'name': current_customer.full_name, 'id': current_customer.customer_id})
     layout.build()
+    brands = catalog_ctrl.list_brands(include_archived=False)
     with layout.content_container:
         with ui.column().classes('w-full max-w-4xl mx-auto gap-6'):
-            ui.label('Menu').classes('text-h4 text-center mb-4')
-            ui.label('Menu page coming soon...').classes('text-center text-gray-500')
+            ui.label('SaigonBite Live Menu').classes('text-h4 text-center mb-2')
+            for brand in brands:
+                items = catalog_ctrl.list_menu_items(brand.brand_id, include_archived=False)
+                with ui.card().classes('w-full p-4 gap-2'):
+                    ui.label(f'{brand.brand_name} ({brand.assigned_hub_id})').classes('text-h6 font-bold')
+                    ui.label(brand.brand_description).classes('text-sm text-gray-600')
+                    for item in items:
+                        status_txt = 'In Stock' if item.is_available else 'Out of Stock'
+                        status_cls = 'text-green-700' if item.is_available else 'text-red-600'
+                        with ui.row().classes('w-full items-center justify-between border-t pt-2'):
+                            ui.label(f'{item.item_name} — {item.item_base_price:,.0f} VND')
+                            ui.label(status_txt).classes(f'text-sm font-medium {status_cls}')
+            ui.button('Proceed to Checkout', on_click=lambda: ui.navigate.to('/checkout')).classes('bg-primary text-white self-center')
 
 
 @ui.page('/addresses')
 def addresses_page():
+    if current_customer is None:
+        ui.navigate.to('/login')
+        return
     layout = create_layout()
-    if current_customer:
-        layout.set_user_info({'name': current_customer.full_name, 'id': current_customer.customer_id})
+    layout.set_user_info({'name': current_customer.full_name, 'id': current_customer.customer_id})
     layout.build()
     with layout.content_container:
-        with ui.column().classes('w-full max-w-4xl mx-auto gap-6'):
-            ui.label('My Addresses').classes('text-h4 text-center mb-4')
-            ui.label('Address management coming soon...').classes('text-center text-gray-500')
+        with ui.column().classes('w-full max-w-3xl mx-auto gap-4'):
+            ui.label('My Delivery Addresses').classes('text-h4 text-center mb-2')
+            addr_list = ui.column().classes('w-full gap-2')
+
+            def _render() -> None:
+                addr_list.clear()
+                with addr_list:
+                    for addr in customer_ctrl.list_addresses(current_customer.customer_id):
+                        with ui.card().classes('w-full p-3'):
+                            with ui.row().classes('w-full items-center justify-between'):
+                                ui.label(f'{addr.street}, {addr.district} ({addr.location_type.value})')
+                                ui.button(
+                                    'Archive',
+                                    on_click=lambda aid=addr.address_id: (
+                                        customer_ctrl.archive_address(current_customer.customer_id, aid),
+                                        _render(),
+                                    ),
+                                ).props('flat color=negative')
+
+            _render()
+            with ui.card().classes('w-full p-4 gap-2'):
+                ui.label('Add New Address').classes('text-h6')
+                street_in = ui.input('Street Address').classes('w-full')
+                district_in = ui.input('District', value='District 1').classes('w-full')
+                type_in = ui.select(options=['HOME', 'OFFICE', 'HOTEL'], value='HOME', label='Type').classes('w-full')
+
+                def _add() -> None:
+                    try:
+                        customer_ctrl.add_address(
+                            current_customer.customer_id,
+                            AddressDTO(street=street_in.value, district=district_in.value, location_type=AddressType(type_in.value)),
+                        )
+                        ui.notify('Address added!', type='positive')
+                        _render()
+                    except ValueError as exc:
+                        ui.notify(str(exc), type='negative')
+
+                ui.button('Save Address', on_click=_add).classes('bg-primary text-white')
 
 
 @ui.page('/kitchen')

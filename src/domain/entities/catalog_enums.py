@@ -1,3 +1,4 @@
+"""Catalog enumerations for UC #14 (author: 524H0006)."""
 from enum import Enum
 
 class MenuItemState(str, Enum):

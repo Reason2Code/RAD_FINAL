@@ -1,4 +1,4 @@
-"""Registration page for UC #1 using new component architecture."""
+"""Registration page for UC #1 using new component architecture (author: 524H0003)."""
 from __future__ import annotations
 
 from nicegui import ui
@@ -185,9 +185,8 @@ class RegistrationPage(BasePage):
             return
         self._spinner.show('Resending OTP...')
         try:
-            # The controller doesn't have a resend method, but we can simulate
             contact = self._customer.contact_identifier()
-            self.controller.otp_adapter.send_otp(contact, 'sms' if self._account_type.value == 'local' else 'email')
+            self.controller.resend_otp(contact)
             self.show_info('OTP resent!')
         except Exception as e:
             self.show_error(f'Failed to resend OTP: {e}')
@@ -267,9 +266,42 @@ class RegistrationPage(BasePage):
                 ui.label('No addresses yet').classes('text-gray-500 text-center py-4')
 
     def _edit_address(self, address: CustomerAddress) -> None:
-        """Edit an address (placeholder)."""
-        self.show_info('Edit address feature coming soon')
+        """Open inline edit dialog for an existing address."""
+        if not self._customer:
+            return
+        with ui.dialog() as dialog, ui.card().classes('w-96 p-4 gap-3'):
+            ui.label('Edit Address').classes('text-h6')
+            street_in = ui.input('Street', value=address.street).classes('w-full')
+            district_in = ui.input('District', value=address.district).classes('w-full')
+            note_in = ui.input('Delivery Note', value=address.delivery_note).classes('w-full')
+
+            def _save() -> None:
+                try:
+                    self.controller.update_address(
+                        self._customer.customer_id,
+                        address.address_id,
+                        street=street_in.value.strip(),
+                        district=district_in.value.strip(),
+                        delivery_note=note_in.value.strip(),
+                    )
+                    dialog.close()
+                    self.show_success('Address updated!')
+                    self._refresh_address_list()
+                except ValueError as exc:
+                    self.show_error(str(exc))
+
+            with ui.row().classes('w-full justify-end gap-2'):
+                ui.button('Cancel', on_click=dialog.close).props('flat')
+                ui.button('Save', on_click=_save).classes('bg-primary text-white')
+        dialog.open()
 
     def _delete_address(self, address: CustomerAddress) -> None:
-        """Delete an address (placeholder)."""
-        self.show_info('Delete address feature coming soon')
+        """Soft-archive an address."""
+        if not self._customer:
+            return
+        try:
+            self.controller.archive_address(self._customer.customer_id, address.address_id)
+            self.show_success('Address archived!')
+            self._refresh_address_list()
+        except ValueError as exc:
+            self.show_error(str(exc))
