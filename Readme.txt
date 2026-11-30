@@ -9,7 +9,10 @@ Members:
 Links:
 - GitHub Repository: https://github.com/Reason2Code/RAD_FINAL
 - Tagged Release (Part 3): https://github.com/Reason2Code/RAD_FINAL/releases/tag/v0.2.0-sprint2
-- UI Prototype Link(s) (Figma / Google Stitch): [INSERT SHAREABLE PROTOTYPE LINK HERE]
+- UI Prototype Link(s) (Figma / Google Stitch):
+    - (Member 1)[https://www.figma.com/design/owNt6VYLpUWGcM02kavgE3/member-2-rad?node-id=0-1&t=CahFriFvQzBvxmm9-1]
+    - (Member 2)[https://www.figma.com/design/oIWcOwQTgogEUGDYUKbMAg/member-1-rad?node-id=0-1&t=bELObR09g0JGRUgk-1]
+    - (Member 3)[https://www.figma.com/design/pqTA3B7sqbsJ7bSmfa4WDj/member-3-rad?node-id=0-1&t=snMsNKMWfeMbSCaW-1 ]
 - Demo Video Link: [INSERT GOOGLE DRIVE VIDEO LINK HERE]
 
 Setup & Run Instructions (Windows / macOS / Linux):
