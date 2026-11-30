@@ -1,4 +1,4 @@
-"""Reusable UI components for SaigonBite."""
+"""Reusable UI components for SaigonBite (author: 524H0003)."""
 from __future__ import annotations
 
 from nicegui import ui

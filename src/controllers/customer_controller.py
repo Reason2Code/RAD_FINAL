@@ -29,6 +29,12 @@ class CustomerAccountController:
     def verify_otp(self, contact: str, code: str) -> CustomerAccount:
         return self.service.verify_otp(contact, code)
 
+    def login(self, contact: str, password_hash: str) -> CustomerAccount:
+        return self.service.authenticate(contact, password_hash)
+
+    def resend_otp(self, contact: str) -> str:
+        return self.service.resend_otp(contact)
+
     def add_address(self, customer_id: str, dto: AddressDTO) -> CustomerAddress:
         return self.service.add_address(
             customer_id,

@@ -1,4 +1,4 @@
-"""Base layout component with navigation for SaigonBite."""
+"""Base layout component with navigation for SaigonBite (author: 524H0003)."""
 from __future__ import annotations
 
 from nicegui import ui
@@ -8,8 +8,9 @@ from typing import Callable, Optional
 class Layout:
     """Main application layout with header, navigation, and content area."""
 
-    def __init__(self, title: str = 'SaigonBite'):
+    def __init__(self, title: str = 'SaigonBite', on_logout: Optional[Callable] = None):
         self.title = title
+        self._on_logout = on_logout
         self._nav_items: list[tuple[str, str, Callable]] = []  # (label, route, handler)
         self._current_route: str = '/'
         self._content_container: Optional[ui.element] = None
@@ -79,7 +80,7 @@ class Layout:
         # Footer (must be top-level)
         with ui.footer().classes('bg-white border-t border-gray-200') as footer:
             with ui.row().classes('w-full max-w-7xl mx-auto px-4 py-3 justify-center'):
-                ui.label('© 2024 SaigonBite - Food Delivery Service').classes('text-sm text-gray-500')
+                ui.label('© 2026 SaigonBite - Online Food Delivery Hub Platform').classes('text-sm text-gray-500')
 
         self._update_auth_buttons()
         return self._content_container
@@ -87,15 +88,19 @@ class Layout:
     def _navigate(self, route: str, handler: Optional[Callable]) -> None:
         """Navigate to a route."""
         self._current_route = route
-        ui.navigate.to(route)
         if handler:
             handler()
+        else:
+            ui.navigate.to(route)
 
     def _handle_logout(self) -> None:
         """Handle logout."""
         self.clear_user_info()
         self._current_route = '/'
-        ui.navigate.to('/')
+        if self._on_logout:
+            self._on_logout()
+        else:
+            ui.navigate.to('/')
 
     def _update_auth_buttons(self) -> None:
         """Update auth button visibility based on user state."""
