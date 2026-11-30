@@ -1,0 +1,48 @@
+@startuml i_domain_dcd
+' Author: Nguyễn Việt Anh (524H0003)
+skinparam rankdir TB
+skinparam defaultFontSize 12
+skinparam classAttributeIconSize 0
+skinparam classBorderColor #333
+skinparam classBackgroundColor #f9f9f9
+
+title UC #1: Layered Design Class Diagram - i. Domain Design Class Diagram
+
+abstract class CustomerAccount <<entity>> {
+    #customerId: String
+    #fullName: String
+    #passwordHash: String
+    #preferredLang: String
+    #accountStatus: String
+    +activateAccount(): void
+    +addAddress(addr: CustomerAddress): void
+    +setDefaultAddress(addressId: String): void
+}
+class LocalCustomer <<entity>> {
+    -vnPhoneNumber: String
+    +validateVNPhone(): Boolean
+}
+class ForeignTourist <<entity>> {
+    -email: String
+    -passportNumber: String
+    +validateEmail(): Boolean
+}
+class CustomerAddress <<entity>> {
+    -addressId: String
+    -street: String
+    -district: String
+    -locationType: String
+    -latitude: Double
+    -longitude: Double
+    -deliveryNote: String
+    -isDefault: Boolean
+    -isArchived: Boolean
+    +isHotelLocation(): Boolean
+    +archive(): void
+}
+
+LocalCustomer --|> CustomerAccount
+ForeignTourist --|> CustomerAccount
+CustomerAccount "1" *-- "0..*" CustomerAddress : owns >
+
+@enduml

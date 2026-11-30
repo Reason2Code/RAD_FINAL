@@ -1,0 +1,22 @@
+@startuml ii_controller_dcd
+' Author: Nguyễn Việt Anh (524H0003)
+skinparam rankdir TB
+skinparam defaultFontSize 12
+skinparam classAttributeIconSize 0
+skinparam classBorderColor #333
+skinparam classBackgroundColor #f9f9f9
+
+title UC #3: Layered Design Class Diagram - ii. Controller Design Class Diagram
+
+class OrderPlacementController <<control>> {
+    -orderRepo: OrderRepository
+    -catalogRepo: HubCatalogRepository
+    -customerRepo: CustomerRepository
+    -paymentAdapter: PaymentGatewayAdapter
+    +prepareCheckout(customerId: String, addressId: String, cart: List<CartItemDTO>): CheckoutDTO
+    +applyVoucherToOrder(order: Order, voucherCode: String): Order
+    +evaluatePaymentEligibility(customer: CustomerAccount, addr: CustomerAddress, total: Double): PaymentEligibilityDTO
+    +submitOrder(customerId: String, addressId: String, paymentMethod: String, token: String): Order
+}
+
+@enduml

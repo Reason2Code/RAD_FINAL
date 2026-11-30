@@ -1,0 +1,96 @@
+@startuml
+' Author: Nguyễn Việt Anh (524H0003)
+skinparam rankdir TB
+skinparam defaultFontSize 12
+skinparam shadowing false
+
+title Design Sequence Diagram - UC #3: Place an Order
+
+actor ":Customer" as Cust
+participant ":CheckoutView" as View
+participant ":OrderPlacementController" as Ctrl
+participant ":HubCatalogRepository" as CatRepo
+participant "hub:Hub" as Hub
+participant ":MapsServiceAdapter" as Maps
+participant "order:Order" as Order
+participant "voucher:Voucher" as Voucher
+participant ":PaymentGatewayAdapter" as PayGW
+participant ":OrderRepository" as OrdRepo
+
+Cust -> View : clickCheckout(customerId, addressId, cartItems)
+activate View
+View -> Ctrl : prepareCheckout(customerId, addressId, cartItems)
+activate Ctrl
+Ctrl -> CatRepo : findMenuItemsByIds(itemIds)
+activate CatRepo
+CatRepo --> Ctrl : menuItems (all AVAILABLE)
+deactivate CatRepo
+
+Ctrl -> CatRepo : findHubById(primaryHubId)
+activate CatRepo
+CatRepo --> Ctrl : hub
+deactivate CatRepo
+
+Ctrl -> Hub : isBusy()
+activate Hub
+Hub --> Ctrl : false (< 90% capacity)
+deactivate Hub
+
+Ctrl -> Maps : calculateRouteDistance(hub.lat, hub.lng, addr.lat, addr.lng)
+activate Maps
+Maps --> Ctrl : 4.5 km
+deactivate Maps
+
+create Order
+Ctrl -> Order : <<create>>(customerId, addressId, hubId)
+loop for each cartItem
+  Ctrl -> Order : addOrderItem(menuItem, qty)
+end
+Ctrl -> Order : calculateDeliveryFee(4.5, absorbedSurcharge=false)
+Ctrl -> Order : recalculateTotals()
+Ctrl --> View : checkoutDTO(orderSummary, paymentEligibility)
+deactivate Ctrl
+View --> Cust : displayCheckoutSummary(checkoutDTO)
+deactivate View
+
+opt Apply Discount Voucher
+  Cust -> View : enterVoucher("SAIGON20")
+  activate View
+  View -> Ctrl : applyVoucherToOrder(order, "SAIGON20")
+  activate Ctrl
+  Ctrl -> CatRepo : findVoucherByCode("SAIGON20")
+  activate CatRepo
+  CatRepo --> Ctrl : voucher
+  deactivate CatRepo
+  Ctrl -> Voucher : isValidFor(order.foodSubtotal)
+  activate Voucher
+  Voucher --> Ctrl : true
+  deactivate Voucher
+  Ctrl -> Order : applyVoucher(voucher)
+  Ctrl --> View : updatedOrder
+  deactivate Ctrl
+  View --> Cust : showDiscountedSummary(updatedOrder)
+  deactivate View
+end
+
+Cust -> View : clickPlaceOrder("INTL_CARD", cardToken)
+activate View
+View -> Ctrl : submitOrder(customerId, addressId, "INTL_CARD", cardToken)
+activate Ctrl
+Ctrl -> PayGW : authorize("INTL_CARD", order.grandTotal, cardToken)
+activate PayGW
+PayGW --> Ctrl : PaymentResult(success=true, ref="TXN-98765")
+deactivate PayGW
+
+Ctrl -> Order : markAsPlaced()
+Ctrl -> Hub : incrementActiveOrders()
+Ctrl -> OrdRepo : saveOrderTransaction(order, hub, voucher)
+activate OrdRepo
+OrdRepo --> Ctrl : orderId = "ORD-2026-001"
+deactivate OrdRepo
+
+Ctrl --> View : confirmedOrder
+deactivate Ctrl
+View --> Cust : showOrderConfirmation(confirmedOrder)
+deactivate View
+@enduml

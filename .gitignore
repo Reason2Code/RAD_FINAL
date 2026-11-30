@@ -23,3 +23,10 @@ build/
 # Local sensitive configs
 .env
 .env.local
+
+# ETC
+.devcontainer
+*.pdf
+out
+deliverables
+database

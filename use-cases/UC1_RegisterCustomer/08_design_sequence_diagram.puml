@@ -1,0 +1,72 @@
+@startuml
+' Author: Nguyễn Việt Anh (524H0003)
+skinparam rankdir TB
+skinparam defaultFontSize 12
+skinparam shadowing false
+
+title Design Sequence Diagram - UC #1: Register Customer & Add Address
+
+actor ":Customer" as Cust
+participant ":RegistrationView" as RegView
+participant ":AddressBookView" as AddrView
+participant ":CustomerAccountController" as Ctrl
+participant ":CustomerRepository" as Repo
+participant ":OTPNotificationAdapter" as OTP
+participant "account:ForeignTourist" as Tourist
+participant "addr:CustomerAddress" as Addr
+
+Cust -> RegView : submitRegistration(name, email, passport, pwd)
+activate RegView
+RegView -> Ctrl : registerForeignTourist(name, email, passport, pwd)
+activate Ctrl
+Ctrl -> Repo : existsByPhoneOrEmail(email)
+activate Repo
+Repo --> Ctrl : false
+deactivate Repo
+
+create Tourist
+Ctrl -> Tourist : <<create>>(name, email, passport, hashedPwd, status="UNVERIFIED")
+Ctrl -> Repo : saveAccount(account)
+activate Repo
+Repo --> Ctrl : saved
+deactivate Repo
+
+Ctrl -> OTP : sendOTP(email, "EMAIL")
+activate OTP
+OTP --> Ctrl : sent
+deactivate OTP
+Ctrl --> RegView : true (otpSent)
+deactivate Ctrl
+RegView --> Cust : promptOTPInput(email)
+deactivate RegView
+
+Cust -> RegView : enterOTP(otpCode)
+activate RegView
+RegView -> Ctrl : verifyOTP(email, otpCode)
+activate Ctrl
+Ctrl -> OTP : validateOTP(email, otpCode)
+activate OTP
+OTP --> Ctrl : true
+deactivate OTP
+Ctrl -> Tourist : activateAccount()
+Ctrl -> Repo : saveAccount(account)
+Ctrl --> RegView : account (ACTIVE)
+deactivate Ctrl
+deactivate RegView
+
+Cust -> AddrView : submitNewAddress(customerId, street, district, "HOTEL", note, true)
+activate AddrView
+AddrView -> Ctrl : addOrUpdateAddress(customerId, addressDTO)
+activate Ctrl
+
+create Addr
+Ctrl -> Addr : <<create>>(street, district, "HOTEL", note, isDefault=true)
+Ctrl -> Repo : saveAddress(customerId, addr)
+activate Repo
+Repo --> Ctrl : addressId
+deactivate Repo
+Ctrl --> AddrView : addr
+deactivate Ctrl
+AddrView --> Cust : renderAddressList(updatedAddresses)
+deactivate AddrView
+@enduml

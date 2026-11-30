@@ -1,0 +1,76 @@
+@startuml i_domain_dcd
+' Author: Nguyễn Việt Anh (524H0003)
+skinparam rankdir TB
+skinparam defaultFontSize 12
+skinparam classAttributeIconSize 0
+skinparam classBorderColor #333
+skinparam classBackgroundColor #f9f9f9
+
+title UC #3: Layered Design Class Diagram - i. Domain Design Class Diagram
+
+class Order <<entity>> {
+    -orderId: String
+    -orderStatus: String
+    -foodSubtotal: Double
+    -deliveryFee: Double
+    -discountAmount: Double
+    -grandTotal: Double
+    -isRerouted: Boolean
+    -extraDelayMins: Int
+    -createdAt: DateTime
+    +addOrderItem(item: MenuItem, qty: Int): void
+    +calculateDeliveryFee(distanceKm: Double, absorbedSurcharge: Boolean): void
+    +applyVoucher(v: Voucher): void
+    +recalculateTotals(): void
+    +markAsPlaced(): void
+}
+class OrderItem <<entity>> {
+    -orderItemId: String
+    -quantity: Int
+    -unitPrice: Double
+    +getLineTotal(): Double
+}
+class Hub <<entity>> {
+    -hubId: String
+    -hubName: String
+    -latitude: Double
+    -longitude: Double
+    -maxCapacity: Int
+    -currentActiveOrders: Int
+    +isBusy(): Boolean
+    +incrementActiveOrders(): void
+}
+class MenuItem <<entity>> {
+    -itemId: String
+    -brandId: String
+    -name: String
+    -price: Double
+    -isAvailable: Boolean
+}
+class Voucher <<entity>> {
+    -voucherCode: String
+    -discountType: String
+    -discountValue: Double
+    -minFoodSubtotal: Double
+    -expiryDate: DateTime
+    -isActive: Boolean
+    +isValidFor(foodSubtotal: Double): Boolean
+    +computeFoodDiscount(foodSubtotal: Double): Double
+}
+class Payment <<entity>> {
+    -paymentId: String
+    -paymentMethod: String
+    -amount: Double
+    -paymentStatus: String
+    -transactionRef: String
+    +markPaid(ref: String): void
+    +markPendingCOD(): void
+}
+
+Order "1" *-- "1..*" OrderItem : contains >
+OrderItem "0..*" --> "1" MenuItem : references >
+Order "0..*" --> "1" Hub : assignedTo >
+Order "0..1" --> "0..1" Voucher : applies >
+Order "1" *-- "1" Payment : settledBy >
+
+@enduml

@@ -1,0 +1,107 @@
+@startuml
+' Author: Nguyễn Việt Anh (524H0003)
+skinparam rankdir TB
+skinparam defaultFontSize 12
+
+title UC #1: CRC Cards
+
+package "Presentation Layer" {
+    class RegistrationView <<boundary>> {
+        Responsibilities:
+        + Render bilingual (EN/VI) registration forms for Local Customers and Foreign Tourists
+        + Capture OTP input
+        + Forward user actions to CustomerAccountController
+        --
+        Collaborators: CustomerAccountController
+        Information Expert: Knows how to present registration forms and capture user input
+    }
+    class AddressBookView <<boundary>> {
+        Responsibilities:
+        + Display saved delivery addresses
+        + Capture Create/Update/Delete address actions (HOME, OFFICE, HOTEL)
+        + Show validation errors and success messages
+        --
+        Collaborators: CustomerAccountController
+        Information Expert: Knows how to present address book and capture address CRUD actions
+    }
+}
+
+package "Controller Layer" {
+    class CustomerAccountController <<control>> {
+        Responsibilities:
+        + Validate registration payloads and prevent duplicate accounts
+        + Coordinate OTP generation and verification via OTPNotificationAdapter
+        + Enforce soft-delete rules when archiving addresses
+        + Translate domain results to DTOs for View
+        --
+        Collaborators: RegistrationView, AddressBookView
+        Collaborators: CustomerAccount, LocalCustomer, ForeignTourist, CustomerAddress
+        Collaborators: CustomerRepository, OTPNotificationAdapter
+        Information Expert: Knows the sequence of steps for each use case flow; coordinates between View and Domain/Repository
+    }
+}
+
+package "Domain Layer" {
+    class CustomerAccount <<entity>> {
+        Responsibilities:
+        + Maintain customer identity, authentication credentials, and language preference
+        + Manage ownership of saved CustomerAddress objects and enforce single default address invariant
+        --
+        Collaborators: CustomerAddress
+        Information Expert: Owns customer identity, credentials, and address book association
+    }
+    class LocalCustomer <<entity>> {
+        Responsibilities:
+        + Store Vietnamese phone number (+84 format)
+        + Validate VN phone format
+        --
+        Collaborators: CustomerAccount
+        Information Expert: Owns local customer specific attributes
+    }
+    class ForeignTourist <<entity>> {
+        Responsibilities:
+        + Store email address and passport number
+        + Validate email format
+        --
+        Collaborators: CustomerAccount
+        Information Expert: Owns foreign tourist specific attributes
+    }
+    class CustomerAddress <<entity>> {
+        Responsibilities:
+        + Store physical address text, locationType (HOME/OFFICE/HOTEL), GPS coordinates, and delivery notes
+        + Identify whether location is a high-risk HOTEL for downstream COD policy checks
+        + Archive address (soft delete)
+        --
+        Collaborators: CustomerAccount
+        Information Expert: Owns address data, geolocation, and location type classification
+    }
+}
+
+package "Data Access & External Adapters" {
+    class CustomerRepository <<data access>> {
+        Responsibilities:
+        + Persist and retrieve CustomerAccount and CustomerAddress records
+        + Check for existing accounts by phone or email
+        + Check if address is referenced by active orders
+        --
+        Collaborators: CustomerAccount, CustomerAddress
+        Information Expert: Encapsulates all SQL persistence for customer accounts and addresses
+    }
+    class OTPNotificationAdapter <<adapter>> {
+        Responsibilities:
+        + Send 6-digit OTP codes via SMS or Email
+        + Validate OTP correctness and expiry
+        --
+        Collaborators: CustomerAccountController
+        Information Expert: Encapsulates external OTP notification service
+    }
+}
+
+RegistrationView --> CustomerAccountController
+AddressBookView --> CustomerAccountController
+CustomerAccountController --> CustomerAccount
+CustomerAccountController --> CustomerRepository
+CustomerAccountController --> OTPNotificationAdapter
+CustomerAccount "1" *-- "0..*" CustomerAddress : owns >
+
+@enduml

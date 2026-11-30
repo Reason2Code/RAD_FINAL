@@ -1,0 +1,22 @@
+@startuml iii_ui_dcd
+' Author: Nguyễn Việt Anh (524H0003)
+skinparam rankdir TB
+skinparam defaultFontSize 12
+skinparam classAttributeIconSize 0
+skinparam classBorderColor #333
+skinparam classBackgroundColor #f9f9f9
+
+title UC #1: Layered Design Class Diagram - iii. UI (View) Design Class Diagram
+
+class RegistrationView <<boundary>> {
+    +displayRegistrationForm(type: String, lang: String): void
+    +promptOTPInput(maskedContact: String): void
+    +showError(message: String): void
+}
+class AddressBookView <<boundary>> {
+    +renderAddressList(addresses: List<CustomerAddress>): void
+    +showAddressForm(address: CustomerAddress): void
+    +showNotification(msg: String): void
+}
+
+@enduml

@@ -1,0 +1,101 @@
+@startuml
+' Author: Nguyễn Việt Anh (524H0003)
+' Modified Sequence Diagram - UC #1: Register Customer & Manage Addresses
+' Includes Data Access Layer (Repository) per Section IV requirements
+skinparam rankdir TB
+skinparam defaultFontSize 12
+skinparam shadowing false
+
+title Modified System Sequence Diagram - UC #1: Register Customer & Manage Addresses (with Data Access)
+
+actor ":Customer" as Cust
+participant ":System" as Sys
+participant ":CustomerRepository" as Repo
+participant ":OTPNotificationAdapter" as OTP
+
+== Registration Flow ==
+Cust -> Sys : selectRegistrationType(customerType)
+activate Sys
+Sys --> Cust : registrationForm(fields, language)
+deactivate Sys
+
+Cust -> Sys : submitRegistration(fullName, contactIdentifier, password, extraInfo)
+activate Sys
+Sys -> Repo : existsByPhoneOrEmail(contactIdentifier)
+activate Repo
+Repo --> Sys : boolean (exists)
+deactivate Repo
+
+alt Duplicate Account
+    Sys --> Cust : error("Account already exists")
+else New Account
+    Sys -> Repo : saveAccount(new CustomerAccount)
+    activate Repo
+    Repo --> Sys : customerId
+    deactivate Repo
+
+    Sys -> OTP : sendOTP(contactIdentifier, channel)
+    activate OTP
+    OTP --> Sys : sent
+    deactivate OTP
+    Sys --> Cust : otpChallengeSent(maskedContact)
+end
+deactivate Sys
+
+Cust -> Sys : verifyOTP(otpCode)
+activate Sys
+Sys -> OTP : validateOTP(contactIdentifier, otpCode)
+activate OTP
+OTP --> Sys : boolean (valid)
+deactivate OTP
+
+alt OTP Valid
+    Sys -> Repo : findAccountById(customerId)
+    activate Repo
+    Repo --> Sys : CustomerAccount
+    deactivate Repo
+    Sys -> Repo : saveAccount(account with ACTIVE status)
+    activate Repo
+    Repo --> Sys : saved
+    deactivate Repo
+    Sys --> Cust : accountActivated(customerId, sessionToken)
+else OTP Invalid/Expired
+    Sys --> Cust : error("Invalid or expired OTP")
+end
+deactivate Sys
+
+== Address Management (Create / Update / Delete) ==
+Cust -> Sys : saveAddress(customerId, street, district, locationType, note, isDefault)
+activate Sys
+Sys -> Repo : findActiveAddresses(customerId)
+activate Repo
+Repo --> Sys : List<CustomerAddress>
+deactivate Repo
+
+Sys -> Repo : saveAddress(customerId, new CustomerAddress)
+activate Repo
+Repo --> Sys : addressId
+deactivate Repo
+Sys --> Cust : addressSavedConfirmation(addressId, isWithinServiceZone)
+deactivate Sys
+
+opt Delete Address
+    Cust -> Sys : deleteAddress(customerId, addressId)
+    activate Sys
+    Sys -> Repo : hasActiveOrdersForAddress(addressId)
+    activate Repo
+    Repo --> Sys : boolean (hasOrders)
+    deactivate Repo
+
+    alt Has Active Orders
+        Sys --> Cust : error("Cannot delete address referenced by active order")
+    else No Active Orders
+        Sys -> Repo : archiveAddress(addressId)
+        activate Repo
+        Repo --> Sys : archived
+        deactivate Repo
+        Sys --> Cust : addressArchivedConfirmation(addressId)
+    end
+    deactivate Sys
+end
+@enduml
