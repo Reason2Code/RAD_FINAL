@@ -34,7 +34,7 @@ class Layout:
         """Update header with user info if available."""
         if hasattr(self, '_header_user_label') and self._header_user_label:
             if self._user_info:
-                self._header_user_label.set_text(f'👤 {self._user_info.get("name", "User")}')
+                self._header_user_label.set_text(str(self._user_info.get("name", "User")))
                 self._header_user_label.visible = True
             else:
                 self._header_user_label.visible = False
@@ -57,7 +57,9 @@ class Layout:
                     
                     # User info / auth buttons
                     with ui.row().classes('gap-2 items-center') as self._auth_area:
-                        self._header_user_label = ui.label('').classes('text-sm text-gray-600')
+                        self._header_user_label = ui.button('', on_click=lambda: self._navigate('/profile', None))
+                        self._header_user_label.props('flat dense no-caps icon=account_circle')
+                        self._header_user_label.classes('text-sm text-primary')
                         self._header_user_label.visible = False
                         
                         self._login_btn = ui.button('Login', on_click=lambda: self._navigate('/login', None))
@@ -82,6 +84,7 @@ class Layout:
             with ui.row().classes('w-full max-w-7xl mx-auto px-4 py-3 justify-center'):
                 ui.label('© 2026 SaigonBite - Online Food Delivery Hub Platform').classes('text-sm text-gray-500')
 
+        self._update_header()
         self._update_auth_buttons()
         return self._content_container
 

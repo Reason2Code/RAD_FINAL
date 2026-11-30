@@ -19,8 +19,15 @@ from src.domain.entities.order_enums import PaymentMethod
 class CheckoutPage(BasePage):
     """Checkout page with stepper-based flow."""
 
-    def __init__(self, layout: Layout, controller: OrderPlacementController, customer: CustomerAccount):
+    def __init__(
+        self,
+        layout: Layout,
+        controller: OrderPlacementController,
+        customer: CustomerAccount,
+        cart_items: Optional[list[CartItemDTO]] = None,
+    ):
         super().__init__(layout)
+        self._initial_cart = cart_items
         self.controller = controller
         self._customer = customer
         self._checkout: Optional[CheckoutDTO] = None
@@ -71,7 +78,10 @@ class CheckoutPage(BasePage):
                 self._place_order_btn.visible = False
 
     def _load_cart(self) -> None:
-        """Load demo cart items."""
+        """Load the cart built on /menu; fall back to demo items when none is supplied."""
+        if self._initial_cart:
+            self._cart = list(self._initial_cart)
+            return
         self._cart = [
             CartItemDTO("MI-001", "BR-001", "Phở Bò", 65000, 2),
             CartItemDTO("MI-002", "BR-001", "Bánh Mì Thịt", 45000, 1),
@@ -310,5 +320,5 @@ class CheckoutPage(BasePage):
                 ui.button('New Order', on_click=lambda: ui.navigate.to('/checkout')).props('outline').classes('text-primary')
 
     def _edit_cart(self) -> None:
-        """Edit cart (placeholder)."""
-        self.show_info('Cart editing coming soon')
+        """Return to the live menu to change quantities."""
+        ui.navigate.to('/menu')

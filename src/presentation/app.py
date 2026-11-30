@@ -15,6 +15,7 @@ from src.presentation.pages.brand_detail_page import BrandDetailPage
 from src.presentation.pages.reporting_page import ReportingPage
 
 from src.controllers.address_dto import AddressDTO
+from src.controllers.cart_item_dto import CartItemDTO
 from src.controllers.customer_controller import CustomerAccountController
 from src.controllers.order_controller import OrderPlacementController
 from src.controllers.kitchen_controller import KitchenOrderController
@@ -218,6 +219,7 @@ report_ctrl = ManagementReportController(report_service)
 
 # Global state
 current_customer = None
+cart: dict[str, CartItemDTO] = {}  # menu_item_id -> CartItemDTO built on /menu
 
 
 def create_layout() -> Layout:
@@ -226,6 +228,7 @@ def create_layout() -> Layout:
     layout.add_nav_item('Home', '/', lambda: ui.navigate.to('/'))
     layout.add_nav_item('Menu', '/menu', lambda: ui.navigate.to('/menu'))
     layout.add_nav_item('Checkout', '/checkout', lambda: ui.navigate.to('/checkout'))
+    layout.add_nav_item('Addresses', '/addresses', lambda: ui.navigate.to('/addresses'))
     layout.add_nav_item('Kitchen KDS', '/kitchen', lambda: ui.navigate.to('/kitchen'))
     layout.add_nav_item('Shipper', '/shipper', lambda: ui.navigate.to('/shipper'))
     layout.add_nav_item('Catalog', '/catalog', lambda: ui.navigate.to('/catalog'))
@@ -254,7 +257,7 @@ def main_page():
     if current_customer:
         layout.set_user_info({'name': current_customer.full_name, 'id': current_customer.customer_id})
     layout.build()
-    home_page = HomePage(layout)
+    home_page = HomePage(layout, is_signed_in=lambda: current_customer is not None)
     home_page.show()
 
 
@@ -269,6 +272,9 @@ def login_page_route():
 
 @ui.page('/register')
 def register_page():
+    if current_customer is not None:
+        ui.navigate.to('/checkout')
+        return
     layout = create_layout()
     if current_customer:
         layout.set_user_info({'name': current_customer.full_name, 'id': current_customer.customer_id})
@@ -284,11 +290,15 @@ def checkout_page_route():
         ui.navigate.to('/login')
         return
 
+    if not cart:
+        ui.navigate.to('/menu')
+        return
+
     layout = create_layout()
     layout.set_user_info({'name': current_customer.full_name, 'id': current_customer.customer_id})
     layout.build()
 
-    checkout_page = CheckoutPage(layout, order_ctrl, current_customer)
+    checkout_page = CheckoutPage(layout, order_ctrl, current_customer, cart_items=list(cart.values()))
     checkout_page.show()
 
 
@@ -299,9 +309,36 @@ def menu_page():
         layout.set_user_info({'name': current_customer.full_name, 'id': current_customer.customer_id})
     layout.build()
     brands = catalog_ctrl.list_brands(include_archived=False)
+
+    def _qty(item_id: str) -> int:
+        return cart[item_id].quantity if item_id in cart else 0
+
+    def _summary_text() -> str:
+        count = sum(c.quantity for c in cart.values())
+        total = sum(c.unit_price * c.quantity for c in cart.values())
+        return f'{count} item(s) in cart - {total:,.0f} VND'
+
     with layout.content_container:
         with ui.column().classes('w-full max-w-4xl mx-auto gap-6'):
             ui.label('SaigonBite Live Menu').classes('text-h4 text-center mb-2')
+            summary = ui.label(_summary_text()).classes('text-subtitle1 text-primary self-center')
+            checkout_btn = ui.button(
+                'Proceed to Checkout', on_click=lambda: ui.navigate.to('/checkout')
+            ).classes('bg-primary text-white self-center')
+            checkout_btn.set_enabled(bool(cart))
+
+            def _change(item, delta: int, qty_label) -> None:
+                new_qty = max(0, _qty(item.item_id) + delta)
+                if new_qty == 0:
+                    cart.pop(item.item_id, None)
+                else:
+                    cart[item.item_id] = CartItemDTO(
+                        item.item_id, item.brand_id, item.item_name, float(item.item_base_price), new_qty
+                    )
+                qty_label.set_text(str(new_qty))
+                summary.set_text(_summary_text())
+                checkout_btn.set_enabled(bool(cart))
+
             for brand in brands:
                 items = catalog_ctrl.list_menu_items(brand.brand_id, include_archived=False)
                 with ui.card().classes('w-full p-4 gap-2'):
@@ -311,9 +348,46 @@ def menu_page():
                         status_txt = 'In Stock' if item.is_available else 'Out of Stock'
                         status_cls = 'text-green-700' if item.is_available else 'text-red-600'
                         with ui.row().classes('w-full items-center justify-between border-t pt-2'):
-                            ui.label(f'{item.item_name} — {item.item_base_price:,.0f} VND')
-                            ui.label(status_txt).classes(f'text-sm font-medium {status_cls}')
-            ui.button('Proceed to Checkout', on_click=lambda: ui.navigate.to('/checkout')).classes('bg-primary text-white self-center')
+                            ui.label(f'{item.item_name} \u2014 {item.item_base_price:,.0f} VND')
+                            with ui.row().classes('items-center gap-2'):
+                                ui.label(status_txt).classes(f'text-sm font-medium {status_cls}')
+                                qty_label = ui.label(str(_qty(item.item_id))).classes('w-6 text-center')
+                                minus = ui.button(icon='remove', on_click=lambda i=item, q=qty_label: _change(i, -1, q))
+                                plus = ui.button(icon='add', on_click=lambda i=item, q=qty_label: _change(i, 1, q))
+                                minus.props('flat round dense')
+                                plus.props('flat round dense')
+                                if not item.is_available:
+                                    minus.set_enabled(False)
+                                    plus.set_enabled(False)
+
+
+@ui.page('/profile')
+def profile_page():
+    if current_customer is None:
+        ui.navigate.to('/login')
+        return
+    layout = create_layout()
+    layout.set_user_info({'name': current_customer.full_name, 'id': current_customer.customer_id})
+    layout.build()
+    active_addresses = customer_ctrl.list_addresses(current_customer.customer_id)
+    with layout.content_container:
+        with ui.column().classes('w-full max-w-3xl mx-auto gap-4'):
+            ui.label('My Profile').classes('text-h4 text-center mb-2')
+            with ui.card().classes('w-full p-4 gap-2'):
+                rows = [
+                    ('Name', current_customer.full_name),
+                    ('Contact', current_customer.contact_identifier()),
+                    ('Account type', type(current_customer).__name__),
+                    ('Status', getattr(current_customer.account_state, 'value', str(current_customer.account_state))),
+                    ('Saved addresses', str(len(active_addresses))),
+                ]
+                for label, value in rows:
+                    with ui.row().classes('w-full justify-between border-b pb-1'):
+                        ui.label(label).classes('text-gray-600')
+                        ui.label(value).classes('font-medium')
+            with ui.row().classes('gap-3 self-center'):
+                ui.button('Manage Addresses', on_click=lambda: ui.navigate.to('/addresses')).classes('bg-primary text-white')
+                ui.button('Logout', on_click=on_logout).props('outline').classes('text-red-600')
 
 
 @ui.page('/addresses')
