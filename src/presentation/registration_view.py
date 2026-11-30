@@ -1,20 +1,24 @@
 """Registration NiceGUI view for UC #1 (author: 524H0003)."""
 from __future__ import annotations
 
+from collections.abc import Callable
+
 from nicegui import ui
 
-from ..controllers.address_dto import AddressDTO
 from ..controllers.customer_controller import CustomerAccountController
 from ..domain.entities.customer_account import CustomerAccount
-from ..domain.entities.customer_address import CustomerAddress
-from ..domain.entities.customer_enums import AddressType
 
 
 class RegistrationView:
-    """Boundary for UC #1: customer registration and address management (NiceGUI)."""
+    """Boundary for UC #1: customer registration and OTP activation (NiceGUI)."""
 
-    def __init__(self, controller: CustomerAccountController):
+    def __init__(
+        self,
+        controller: CustomerAccountController,
+        on_verified: Callable[[CustomerAccount], None] | None = None,
+    ):
         self.controller = controller
+        self.on_verified = on_verified
         self._customer: CustomerAccount | None = None
 
     def build(self) -> None:
@@ -54,34 +58,6 @@ class RegistrationView:
                 ui.label('Verify OTP').classes('text-h6 mb-2')
                 self._otp_input = ui.input('Enter 6-digit OTP').classes('w-full')
                 ui.button('Verify', on_click=self._handle_verify_otp).classes('w-full mt-4 bg-primary text-white')
-
-            # Address section (initially hidden)
-            with ui.card().classes('w-full p-4') as self._address_card:
-                self._address_card.visible = False
-                ui.label('Add Delivery Address').classes('text-h6 mb-2')
-                self._street_input = ui.input('Street').classes('w-full')
-                self._district_input = ui.input('District').classes('w-full')
-                self._location_select = ui.select(
-                    options={t.value: t.value for t in AddressType},
-                    value=AddressType.HOME.value,
-                    label='Location type'
-                ).classes('w-full')
-                self._note_input = ui.input('Delivery note (optional)').classes('w-full')
-                ui.button('Save Address', on_click=self._handle_add_address).classes('w-full mt-4 bg-primary text-white')
-
-            # Address list (initially hidden)
-            with ui.card().classes('w-full p-4') as self._address_list_card:
-                self._address_list_card.visible = False
-                ui.label('Your Addresses').classes('text-h6 mb-2')
-                self._address_table = ui.table(
-                    columns=[
-                        {'name': 'street', 'label': 'Street', 'field': 'street'},
-                        {'name': 'district', 'label': 'District', 'field': 'district'},
-                        {'name': 'type', 'label': 'Type', 'field': 'type'},
-                        {'name': 'default', 'label': 'Default', 'field': 'default'},
-                    ],
-                    rows=[],
-                ).classes('w-full')
 
     def _toggle_fields(self) -> None:
         """Show/hide fields based on account type."""
@@ -132,42 +108,9 @@ class RegistrationView:
             self._customer = self.controller.verify_otp(self._customer.contact_identifier(), otp)
             ui.notify(f'Account activated! Welcome, {self._customer.full_name}')
             self._otp_card.visible = False
-            self._address_card.visible = True
+            if self.on_verified is not None:
+                self.on_verified(self._customer)
         except ValueError as e:
             ui.notify(str(e), type='negative')
 
-    def _handle_add_address(self) -> None:
-        """Handle add address button click."""
-        street = self._street_input.value.strip()
-        district = self._district_input.value.strip()
-        location_type = AddressType(self._location_select.value)
-        note = self._note_input.value.strip()
 
-        if not street or not district:
-            ui.notify('Street and district are required', type='negative')
-            return
-
-        try:
-            address = self.controller.add_address(
-                self._customer.customer_id,
-                AddressDTO(street=street, district=district, location_type=location_type, is_default=True, delivery_note=note),
-            )
-            ui.notify(f'Address saved (ID: {address.address_id[:8]}...). Default: {address.is_default}')
-            self._refresh_address_list()
-            self._address_list_card.visible = True
-        except ValueError as e:
-            ui.notify(str(e), type='negative')
-
-    def _refresh_address_list(self) -> None:
-        """Refresh the address table."""
-        addresses = self.controller.list_addresses(self._customer.customer_id)
-        rows = []
-        for addr in addresses:
-            rows.append({
-                'street': addr.street,
-                'district': addr.district,
-                'type': addr.location_type.value,
-                'default': '★' if addr.is_default else '',
-            })
-        self._address_table.rows = rows
-        self._address_table.update()

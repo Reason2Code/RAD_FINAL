@@ -1,3 +1,4 @@
+"""In-memory menu item repository for UC #14 (author: 524H0006)."""
 from __future__ import annotations
 
 from dataclasses import dataclass, field

@@ -1,4 +1,4 @@
-"""Home page for SaigonBite."""
+"""Home page for SaigonBite (author: 524H0003)."""
 from __future__ import annotations
 
 from nicegui import ui
