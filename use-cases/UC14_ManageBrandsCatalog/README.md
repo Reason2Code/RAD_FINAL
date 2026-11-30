@@ -10,10 +10,10 @@
 ## Required Artifact Checklist for UC #14
 
 ### Section II: Analysis Artifacts (Due: Sunday 15 Nov)
-- [ ] `01_description.md`: Fully Developed Use Case Description (CRUD virtual brands, menu catalogs, item prices, 86-ing stockout toggle).
+- [ ] `01_description.md`: Fully Developed Use Case Description (CRUD virtual brands, menu catalogs, item prices, Out of Stock toggle).
 - [ ] `02_activity_diagram.puml` (and `.png`): Admin catalog management, ingredient stockout trigger, real-time availability updates across hubs.
 - [ ] `03_ssd.puml` (and `.png`): System Sequence Diagram with parameters (e.g. `createMenuItem()`, `toggleItemAvailability()`).
-- [ ] `04_state_machine.puml` (and `.png`): `MenuItemAvailabilityState` (`AVAILABLE` $\leftrightarrow$ `OUT_OF_STOCK_86ED` $\rightarrow$ `ARCHIVED`).
+- [ ] `04_state_machine.puml` (and `.png`): `MenuItemAvailabilityState` (`AVAILABLE` $\leftrightarrow$ `OUT_OF_STOCK` $\rightarrow$ `ARCHIVED`).
 
 ### Section III: Three-Layer Design Artifacts (Due: Monday 16 Nov)
 - [ ] `05_design_classes.md`: Tabulation of View (`CatalogManagementView`), Controller (`MenuCatalogController`), Domain (`CatalogService`, `VirtualBrand`, `MenuItem`), Data Access (`ICatalogRepository`, `SqlCatalogRepository`).

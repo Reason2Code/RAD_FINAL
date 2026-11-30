@@ -335,7 +335,7 @@ def test_update_menu_item_price_station_and_description(controller):
     assert updated.item_base_price == Decimal("72000.00")
 
 
-def test_toggle_item_availability_86_and_restock(controller):
+def test_toggle_item_availability_out_of_stock_and_restock(controller):
     brand = controller.create_brand(
         BrandDTO(brand_name="Phở Chợ Lớn", hub_id="HUB-001", cuisine_type="Pho")
     )

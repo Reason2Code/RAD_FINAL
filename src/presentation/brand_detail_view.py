@@ -182,7 +182,7 @@ class BrandDetailView:
                     "text-emerald-700",
                 )
                 self._stat_card(
-                    "OUT OF STOCK (86)",
+                    "OUT OF STOCK",
                     str(stockout_count),
                     "bg-red-600",
                     "text-red-600" if stockout_count else "text-slate-900",
@@ -217,7 +217,7 @@ class BrandDetailView:
                         options={
                             "ALL": "State: All",
                             MenuItemState.AVAILABLE.value: "AVAILABLE",
-                            MenuItemState.OUT_OF_STOCK.value: "OUT_OF_STOCK (86)",
+                            MenuItemState.OUT_OF_STOCK.value: "OUT OF STOCK",
                             MenuItemState.ARCHIVED.value: "ARCHIVED",
                         },
                         value=self._item_state_filter,
@@ -282,7 +282,7 @@ class BrandDetailView:
                 ui.label("DISH & DESCRIPTION").classes("flex-1 min-w-[240px]")
                 ui.label("STATION").classes("w-28 text-center")
                 ui.label("BASE PRICE").classes("w-32 text-right")
-                ui.label("AVAILABILITY (86)").classes("w-44 text-center")
+                ui.label("AVAILABILITY").classes("w-44 text-center")
                 ui.label("ACTIONS").classes("w-20 text-right")
 
             if not items:
@@ -292,8 +292,8 @@ class BrandDetailView:
                 return
 
             for item in items:
-                is_86 = item.item_state == MenuItemState.OUT_OF_STOCK
-                row_cls = "bg-red-50/30" if is_86 else "hover:bg-slate-50"
+                is_out_of_stock = item.item_state == MenuItemState.OUT_OF_STOCK
+                row_cls = "bg-red-50/30" if is_out_of_stock else "hover:bg-slate-50"
                 with ui.row().classes(
                     f"w-full px-5 py-3.5 items-center border-b border-slate-100 {row_cls}"
                 ):
@@ -321,8 +321,8 @@ class BrandDetailView:
                             )
                         else:
                             ui.switch(
-                                text="86'd" if is_86 else "In Stock",
-                                value=not is_86,
+                                text="Out of Stock" if is_out_of_stock else "In Stock",
+                                value=not is_out_of_stock,
                                 on_change=lambda e, iid=item.item_id: self._toggle_stockout(
                                     iid, not bool(e.value)
                                 ),
@@ -416,7 +416,7 @@ class BrandDetailView:
             with ui.row().classes(
                 "w-full px-6 py-4 bg-slate-50 border-b border-slate-200 items-center justify-between"
             ):
-                ui.label(f"Add Menu Item — {brand.brand_name}").classes("text-lg font-bold")
+                ui.label("Add Menu Item").classes("text-lg font-bold")
                 ui.button(icon="close", on_click=dialog.close).props("flat round dense color=grey-7")
 
             with ui.column().classes("w-full p-6 gap-4"):
@@ -615,7 +615,7 @@ class BrandDetailView:
         try:
             item = self.controller.toggle_item_availability(item_id, is_out_of_stock=is_out_of_stock)
             if is_out_of_stock:
-                ui.notify(f"86'd '{item.item_name}' — marked OUT_OF_STOCK.", type="warning")
+                ui.notify(f"Marked '{item.item_name}' as Out of Stock.", type="warning")
             else:
                 ui.notify(f"Restocked '{item.item_name}' — marked AVAILABLE.", type="positive")
             self._render_page()
