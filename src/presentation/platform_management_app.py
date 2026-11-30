@@ -107,7 +107,7 @@ class PlatformManagementApp:
         for brand in brands:
             repos.brands.save(brand)
 
-        # Seed Menu Items (including one 86-ed OUT_OF_STOCK item)
+        # Seed Menu Items (including one OUT_OF_STOCK item)
         items = [
             MenuItem(
                 item_id="MI-001",

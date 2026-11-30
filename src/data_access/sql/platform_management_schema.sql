@@ -163,7 +163,7 @@ INSERT OR IGNORE INTO menu_items (
 ) VALUES
     ('MI-001', 'BR-001', 'Pho Bo Dac Biet',     'Special beef noodle soup with brisket, rare steak, and tendon', 'BROTH',    75000.0, 'AVAILABLE',    1, 0, NULL),
     ('MI-002', 'BR-002', 'Banh Mi Thit Nuong',  'Crispy baguette with lemongrass charcoal-grilled pork',         'GRILL',    45000.0, 'AVAILABLE',    1, 0, NULL),
-    ('MI-003', 'BR-001', 'Pho Ga Ta',           'Free-range chicken pho with ginger fish sauce (86-ed sample)',  'BROTH',    68000.0, 'OUT_OF_STOCK', 0, 0, NULL),
+    ('MI-003', 'BR-001', 'Pho Ga Ta',           'Free-range chicken pho with ginger fish sauce (out-of-stock sample)', 'BROTH', 68000.0, 'OUT_OF_STOCK', 0, 0, NULL),
     ('MI-004', 'BR-003', 'Com Tam Suon Bi Cha', 'Broken rice with grilled pork chop, skin, and egg meatloaf',    'ASSEMBLY', 65000.0, 'AVAILABLE',    1, 0, NULL);
 
 INSERT OR IGNORE INTO cod_reconciliation_snapshots (

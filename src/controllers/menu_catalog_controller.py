@@ -18,9 +18,8 @@ class MenuCatalogController:
     def __init__(self, service: CatalogService):
         self.service = service
 
-    """I do not know if there're any hub service on anyone part so I will just let this here"""
     def list_hubs(self) -> list[Hub]:
-        return list(self.service.hub_repository.hubs.values())
+        return self.service.list_hubs()
 
     def create_brand(self, dto: BrandDTO) -> VirtualBrand:
         return self.service.create_brand(

@@ -25,6 +25,9 @@ class CatalogService:
         self.hub_repository = hub_repository
         self.legacy_menu_repository = legacy_menu_repository
 
+    def list_hubs(self) -> list[Hub]:
+        return list(self.hub_repository.hubs.values())
+
     def create_brand(
         self,
         brand_name: str,
