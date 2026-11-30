@@ -27,7 +27,6 @@ build/
 # ETC
 .devcontainer
 *.pdf
-*.png
 out
 deliverables
 database

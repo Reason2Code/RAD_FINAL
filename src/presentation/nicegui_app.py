@@ -1,6 +1,8 @@
 """NiceGUI web application for SaigonBite (author: 524H0003)."""
 from __future__ import annotations
 
+from decimal import Decimal
+
 from nicegui import ui
 
 from src.controllers.customer_controller import CustomerAccountController
@@ -16,9 +18,9 @@ from src.data_access.repositories.menu_repository import InMemoryMenuRepository
 from src.data_access.repositories.order_repository import InMemoryOrderRepository
 from src.data_access.repositories.repository_bundle import RepositoryBundle
 from src.data_access.repositories.voucher_repository import InMemoryVoucherRepository
+from src.presentation.address_management_view import AddressManagementView
 from src.presentation.checkout_view import CheckoutView
 from src.presentation.registration_view import RegistrationView
-from decimal import Decimal
 
 
 class DemoMaps:
@@ -93,12 +95,21 @@ order_service = OrderPlacementService(
 customer_ctrl = CustomerAccountController(customer_service)
 order_ctrl = OrderPlacementController(order_service)
 
-# Views
-reg_view = RegistrationView(customer_ctrl)
-checkout_view = CheckoutView(order_ctrl)
-
 # Store customer in session
 current_customer = None
+
+
+def on_customer_verified(customer) -> None:
+    """Keep the activated customer in session and open address management."""
+    global current_customer
+    current_customer = customer
+    ui.navigate.to('/addresses')
+
+
+# Views
+reg_view = RegistrationView(customer_ctrl, on_verified=on_customer_verified)
+checkout_view = CheckoutView(order_ctrl)
+address_view = AddressManagementView(customer_ctrl, on_continue=lambda: ui.navigate.to('/checkout'))
 
 
 @ui.page('/')
@@ -110,35 +121,29 @@ def main_page():
 @ui.page('/register')
 def register_page():
     """Registration page for UC #1."""
-    ui.label('SaigonBite — Customer Registration (UC #1)').classes('text-h3 text-center mb-6')
     reg_view.build()
+
+
+@ui.page('/addresses')
+def addresses_page():
+    """Delivery address management page."""
+    if current_customer is None:
+        ui.label('Please register first').classes('text-h4 text-center')
+        ui.button('Go to Registration', on_click=lambda: ui.navigate.to('/register')).classes('mt-4')
+        return
+
+    address_view.build(current_customer)
 
 
 @ui.page('/checkout')
 def checkout_page():
     """Checkout page for UC #3."""
-    global current_customer
     if current_customer is None:
         ui.label('Please register first').classes('text-h4 text-center')
         ui.button('Go to Registration', on_click=lambda: ui.navigate.to('/register')).classes('mt-4')
         return
-    
-    ui.label('SaigonBite — Place an Order (UC #3)').classes('text-h3 text-center mb-6')
+
     checkout_view.build(current_customer)
-
-
-# Monkey-patch the registration view to navigate to checkout after address is added
-original_handle_add_address = reg_view._handle_add_address
-
-def patched_handle_add_address():
-    original_handle_add_address()
-    # Check if address was added successfully (address list card becomes visible)
-    if reg_view._address_list_card.visible and reg_view._customer is not None:
-        global current_customer
-        current_customer = reg_view._customer
-        ui.navigate.to('/checkout')
-
-reg_view._handle_add_address = patched_handle_add_address
 
 
 if __name__ in {"__main__", "__mp_main__"}:
