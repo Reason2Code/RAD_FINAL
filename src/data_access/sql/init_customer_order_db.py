@@ -26,7 +26,11 @@ if __name__ == "__main__":
     base = Path(__file__).resolve().parent
     initializer = CustomerOrderDatabaseInitializer(
         db_path=base / "saigonbite_all.db",
-        schema_paths=[base / "customer_order_schema.sql", base / "fulfillment_schema.sql"],
+        schema_paths=[
+            base / "customer_order_schema.sql",
+            base / "fulfillment_schema.sql",
+            base / "platform_management_schema.sql",
+        ],
     )
     tables = initializer.initialize()
     print(f"Initialized unified SQLite DB with {len(tables)} tables: {', '.join(tables)}")

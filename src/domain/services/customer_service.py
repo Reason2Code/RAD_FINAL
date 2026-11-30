@@ -137,3 +137,20 @@ class CustomerService:
         if customer is None or customer.account_state is not AccountState.ACTIVE:
             raise ValueError("Customer is not active")
         return customer
+
+    def authenticate(self, contact: str, password_hash: str) -> CustomerAccount:
+        customer = self.customer_repository.find_by_contact(contact.strip())
+        if customer is None:
+            raise ValueError("Account not found for this phone number or email")
+        if customer.account_state is not AccountState.ACTIVE:
+            raise ValueError(f"Account is {customer.account_state.value}; please verify OTP first")
+        if customer.password_hash != password_hash:
+            raise ValueError("Invalid password")
+        return customer
+
+    def resend_otp(self, contact: str) -> str:
+        customer = self.customer_repository.find_by_contact(contact.strip())
+        if customer is None:
+            raise ValueError("Customer not found for OTP resend")
+        self._send_challenge(customer)
+        return self._challenges[customer.contact_identifier()].code

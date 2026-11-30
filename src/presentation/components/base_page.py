@@ -1,4 +1,4 @@
-"""Base page class for all SaigonBite pages."""
+"""Base page class for all SaigonBite pages (author: 524H0003)."""
 from __future__ import annotations
 
 from abc import ABC, abstractmethod

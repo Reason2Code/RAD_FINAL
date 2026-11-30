@@ -1,4 +1,4 @@
-"""Checkout page for UC #3 using new component architecture."""
+"""Checkout page for UC #3 using new component architecture (author: 524H0003)."""
 from __future__ import annotations
 
 from nicegui import ui
@@ -303,8 +303,7 @@ class CheckoutPage(BasePage):
             else:
                 Alert.success('Payment authorized.')
             
-            ui.label('Kitchen KDS has received prep tickets (UC #8).').classes('text-body1 text-gray-600')
-            ui.label('Shipper dispatch triggered (UC #10).').classes('text-body1 text-gray-600')
+            ui.label('Order is PLACED. Open Kitchen KDS (/kitchen) to cook & stage it, then Shipper (/shipper) to deliver.').classes('text-body1 text-gray-600')
             
             with ui.row().classes('w-full justify-center gap-4 mt-6'):
                 ui.button('Track Order', on_click=lambda: ui.navigate.to(f'/track/{order.order_id}')).classes('bg-primary text-white')

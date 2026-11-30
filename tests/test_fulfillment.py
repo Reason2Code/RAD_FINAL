@@ -283,6 +283,30 @@ class TestFulfillmentPostConditions(unittest.TestCase):
         self.assertEqual(delivered.status, DeliveryStatus.DELIVERED.value)
         self.assertEqual(placed.state, OrderState.DELIVERED)
 
+    # TC-13 (Auth Hotfix): Login and Resend OTP via CustomerAccountController
+    def test_customer_login_and_resend_otp(self) -> None:
+        from src.controllers.customer_controller import CustomerAccountController
+        from src.domain.services.customer_service import CustomerService
+
+        class _StubOTP:
+            def send_otp(self, contact, channel):
+                return "654321"
+
+            def validate_otp(self, contact, code, expected):
+                return code == expected
+
+        ctrl = CustomerAccountController(CustomerService(self.repos.customers, _StubOTP()))
+        ctrl.register_local("Login User", "0908887777", "secret123")
+        with self.assertRaisesRegex(ValueError, "verify OTP"):
+            ctrl.login("0908887777", "secret123")
+        code = ctrl.resend_otp("0908887777")
+        self.assertEqual(code, "654321")
+        ctrl.verify_otp("0908887777", "654321")
+        with self.assertRaisesRegex(ValueError, "Invalid password"):
+            ctrl.login("0908887777", "wrong")
+        logged_in = ctrl.login("0908887777", "secret123")
+        self.assertEqual(logged_in.full_name, "Login User")
+
 
 if __name__ == "__main__":
     unittest.main()
