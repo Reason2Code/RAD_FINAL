@@ -416,7 +416,7 @@ class BrandDetailView:
             with ui.row().classes(
                 "w-full px-6 py-4 bg-slate-50 border-b border-slate-200 items-center justify-between"
             ):
-                ui.label(f"Add Menu Item — {brand.brand_name}").classes("text-lg font-bold")
+                ui.label("Add Menu Item").classes("text-lg font-bold")
                 ui.button(icon="close", on_click=dialog.close).props("flat round dense color=grey-7")
 
             with ui.column().classes("w-full p-6 gap-4"):
