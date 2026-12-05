@@ -3,10 +3,7 @@ from __future__ import annotations
 
 from nicegui import ui, app
 
-from src.presentation.access_control_policy import AccessControlPolicy
 from src.presentation.components.layout import Layout
-from src.presentation.components.ui_components import Alert
-from src.presentation.pages.access_denied_page import AccessDeniedPage
 from src.presentation.pages.home_page import HomePage
 from src.presentation.pages.login_page import LoginPage
 from src.presentation.pages.registration_page import RegistrationPage
@@ -16,10 +13,6 @@ from src.presentation.pages.shipper_page import ShipperPage
 from src.presentation.pages.catalog_page import CatalogPage
 from src.presentation.pages.brand_detail_page import BrandDetailPage
 from src.presentation.pages.reporting_page import ReportingPage
-from src.presentation.rbac_enums import AccessDecision, UserRole
-from src.presentation.role_auth_manager import RoleAuthManager
-from src.presentation.session_manager import SessionManager
-from src.presentation.user_session import UserSession
 
 from src.controllers.address_dto import AddressDTO
 from src.controllers.customer_controller import CustomerAccountController
@@ -223,175 +216,92 @@ delivery_ctrl = ShipperDeliveryController(delivery_service, cash_ledger_service)
 catalog_ctrl = MenuCatalogController(catalog_service)
 report_ctrl = ManagementReportController(report_service)
 
-# Presentation RBAC & per-session state
-access_policy = AccessControlPolicy()
-auth_manager = RoleAuthManager(customer_ctrl)
-session_manager = SessionManager()
+# Global state
+current_customer = None
 
 
-def create_layout(current_route: str = '/', session: UserSession | None = None) -> Layout:
-    """Create a new layout instance filtered by the active RBAC role."""
-    layout = Layout(
-        'SaigonBite',
-        on_logout=on_logout,
-        current_route=access_policy.normalize_route(current_route),
-    )
-    for spec in access_policy.nav_items_for(session):
-        layout.add_nav_item(spec.label, spec.route, lambda r=spec.route: ui.navigate.to(r))
-    if session is not None:
-        layout.set_user_info(session.to_user_info())
+def create_layout() -> Layout:
+    """Create a new layout instance for each page."""
+    layout = Layout('SaigonBite', on_logout=on_logout)
+    layout.add_nav_item('Home', '/', lambda: ui.navigate.to('/'))
+    layout.add_nav_item('Menu', '/menu', lambda: ui.navigate.to('/menu'))
+    layout.add_nav_item('Checkout', '/checkout', lambda: ui.navigate.to('/checkout'))
+    layout.add_nav_item('Kitchen KDS', '/kitchen', lambda: ui.navigate.to('/kitchen'))
+    layout.add_nav_item('Shipper', '/shipper', lambda: ui.navigate.to('/shipper'))
+    layout.add_nav_item('Catalog', '/catalog', lambda: ui.navigate.to('/catalog'))
+    layout.add_nav_item('Reports', '/reports', lambda: ui.navigate.to('/reports'))
     return layout
 
 
-def guard_route(route: str) -> tuple[Layout | None, UserSession | None]:
-    """Enforce RBAC policy on a route; redirects or renders 403 when disallowed."""
-    session = session_manager.get_session()
-    decision = access_policy.evaluate(route, session)
-
-    if decision is AccessDecision.REDIRECT_LOGIN:
-        session_manager.set_redirect_after_login(route)
-        ui.navigate.to('/login')
-        return None, None
-
-    if decision is AccessDecision.REDIRECT_HOME:
-        target = access_policy.default_route_for(session.role if session else None)
-        ui.navigate.to(target)
-        return None, session
-
-    layout = create_layout(route, session)
-    layout.build()
-
-    if decision is AccessDecision.DENY:
-        AccessDeniedPage(
-            layout=layout,
-            attempted_route=route,
-            session=session,
-            required_roles=access_policy.required_roles_for(route),
-            fallback_route=access_policy.default_route_for(session.role if session else None),
-        ).show()
-        return None, session
-
-    return layout, session
-
-
-def on_session_authenticated(session: UserSession) -> None:
-    """Persist authenticated RBAC session and navigate to permitted workspace."""
-    session_manager.set_session(session)
-    pending_route = session_manager.pop_redirect_after_login()
-    has_cart = bool(session_manager.get_cart())
-    destination = access_policy.resolve_post_login_route(
-        session,
-        requested_route=pending_route,
-        has_cart=has_cart,
-    )
-    ui.navigate.to(destination)
-
-
 def on_registration_complete(customer) -> None:
-    """Callback when customer registration + OTP verification completes."""
-    session = auth_manager.session_from_customer(customer)
-    on_session_authenticated(session)
+    """Callback when registration or login is complete."""
+    global current_customer
+    current_customer = customer
+    ui.navigate.to('/checkout')
 
 
 def on_logout() -> None:
-    """Handle logout and return to landing page."""
-    session_manager.clear_session()
+    """Handle logout."""
+    global current_customer
+    current_customer = None
     ui.navigate.to('/')
 
 
-# Page routes - each builds its own RBAC-checked layout
+# Page routes - each builds its own layout
 @ui.page('/')
 def main_page():
-    layout, session = guard_route('/')
-    if layout is None:
-        return
-    home_page = HomePage(
-        layout,
-        is_signed_in=lambda: session is not None,
-        current_role=session.role if session else None,
-    )
+    layout = create_layout()
+    if current_customer:
+        layout.set_user_info({'name': current_customer.full_name, 'id': current_customer.customer_id})
+    layout.build()
+    home_page = HomePage(layout)
     home_page.show()
 
 
 @ui.page('/login')
 def login_page_route():
-    layout, _ = guard_route('/login')
-    if layout is None:
-        return
-    LoginPage(layout, auth_manager, on_login=on_session_authenticated).show()
+    layout = create_layout()
+    if current_customer:
+        layout.set_user_info({'name': current_customer.full_name, 'id': current_customer.customer_id})
+    layout.build()
+    LoginPage(layout, customer_ctrl, on_login=on_registration_complete).show()
 
 
 @ui.page('/register')
 def register_page():
-    layout, _ = guard_route('/register')
-    if layout is None:
-        return
+    layout = create_layout()
+    if current_customer:
+        layout.set_user_info({'name': current_customer.full_name, 'id': current_customer.customer_id})
+    layout.build()
     registration_page = RegistrationPage(layout, customer_ctrl, on_complete=on_registration_complete)
     registration_page.show()
 
 
 @ui.page('/checkout')
 def checkout_page_route():
-    session = session_manager.get_session()
-    if access_policy.evaluate('/checkout', session) is AccessDecision.ALLOW:
-        cart = session_manager.get_cart()
-        if not cart:
-            ui.navigate.to('/menu')
-            return
-
-    layout, session = guard_route('/checkout')
-    if layout is None or session is None or session.customer is None:
+    global current_customer
+    if current_customer is None:
+        ui.navigate.to('/login')
         return
 
-    cart = session_manager.get_cart()
-    checkout_page = CheckoutPage(
-        layout,
-        order_ctrl,
-        session.customer,
-        cart_items=list(cart.values()),
-        on_order_placed=lambda _: session_manager.clear_cart(),
-    )
+    layout = create_layout()
+    layout.set_user_info({'name': current_customer.full_name, 'id': current_customer.customer_id})
+    layout.build()
+
+    checkout_page = CheckoutPage(layout, order_ctrl, current_customer)
     checkout_page.show()
 
 
 @ui.page('/menu')
 def menu_page():
-    layout, session = guard_route('/menu')
-    if layout is None:
-        return
-    cart = session_manager.get_cart()
-    can_order = session is None or session.role is UserRole.CUSTOMER
+    layout = create_layout()
+    if current_customer:
+        layout.set_user_info({'name': current_customer.full_name, 'id': current_customer.customer_id})
+    layout.build()
     brands = catalog_ctrl.list_brands(include_archived=False)
     with layout.content_container:
         with ui.column().classes('w-full max-w-4xl mx-auto gap-6'):
             ui.label('SaigonBite Live Menu').classes('text-h4 text-center mb-2')
-            if not can_order and session is not None:
-                Alert.info(
-                    f'Viewing live menu in {session.role.label} read-only mode. Sign in as a Customer to place orders.',
-                    dismissible=False,
-                )
-            else:
-                summary = ui.label(_summary_text()).classes('text-subtitle1 text-primary self-center')
-                checkout_btn = ui.button(
-                    'Proceed to Checkout', on_click=lambda: ui.navigate.to('/checkout')
-                ).classes('bg-primary text-white self-center')
-                checkout_btn.set_enabled(bool(cart))
-
-            def _change(item, delta: int, qty_label) -> None:
-                if not can_order:
-                    return
-                new_qty = max(0, _qty(item.item_id) + delta)
-                if new_qty == 0:
-                    cart.pop(item.item_id, None)
-                else:
-                    cart[item.item_id] = CartItemDTO(
-                        item.item_id, item.brand_id, item.item_name, float(item.item_base_price), new_qty
-                    )
-                qty_label.set_text(str(new_qty))
-                if can_order:
-                    summary.set_text(_summary_text())
-                    checkout_btn.set_enabled(bool(cart))
-
             for brand in brands:
                 items = catalog_ctrl.list_menu_items(brand.brand_id, include_archived=False)
                 with ui.card().classes('w-full p-4 gap-2'):
@@ -401,80 +311,19 @@ def menu_page():
                         status_txt = 'In Stock' if item.is_available else 'Out of Stock'
                         status_cls = 'text-green-700' if item.is_available else 'text-red-600'
                         with ui.row().classes('w-full items-center justify-between border-t pt-2'):
-                            ui.label(f'{item.item_name} \u2014 {item.item_base_price:,.0f} VND')
-                            with ui.row().classes('items-center gap-2'):
-                                ui.label(status_txt).classes(f'text-sm font-medium {status_cls}')
-                                if can_order:
-                                    qty_label = ui.label(str(_qty(item.item_id))).classes('w-6 text-center')
-                                    minus = ui.button(icon='remove', on_click=lambda i=item, q=qty_label: _change(i, -1, q))
-                                    plus = ui.button(icon='add', on_click=lambda i=item, q=qty_label: _change(i, 1, q))
-                                    minus.props('flat round dense')
-                                    plus.props('flat round dense')
-                                    if not item.is_available:
-                                        minus.set_enabled(False)
-                                        plus.set_enabled(False)
-
-
-@ui.page('/profile')
-def profile_page():
-    layout, session = guard_route('/profile')
-    if layout is None or session is None:
-        return
-
-    rows: list[tuple[str, str]] = [
-        ('Name', session.full_name),
-        ('Role', session.role.label),
-        ('Account ID', session.user_id),
-        ('Contact', session.contact or 'N/A'),
-    ]
-    if session.role is UserRole.CUSTOMER and session.customer is not None:
-        active_addresses = customer_ctrl.list_addresses(session.user_id)
-        rows.extend([
-            ('Customer Type', type(session.customer).__name__),
-            ('Status', getattr(session.customer.account_state, 'value', str(session.customer.account_state))),
-            ('Saved Addresses', str(len(active_addresses))),
-        ])
-    elif session.role is UserRole.HUB_STAFF:
-        rows.append(('Assigned Hub', session.hub_id or 'HUB-001'))
-    elif session.role is UserRole.SHIPPER:
-        rows.append(('Shipper ID', session.shipper_id or 'SHP-001'))
-
-    permitted = ', '.join(access_policy.allowed_routes_for(session.role))
-    rows.append(('Authorized Routes', permitted))
-
-    with layout.content_container:
-        with ui.column().classes('w-full max-w-3xl mx-auto gap-4'):
-            ui.label('My Profile').classes('text-h4 text-center mb-2')
-            with ui.card().classes('w-full p-4 gap-2'):
-                for label, value in rows:
-                    with ui.row().classes('w-full justify-between border-b pb-1'):
-                        ui.label(label).classes('text-gray-600')
-                        ui.label(value).classes('font-medium')
-            with ui.row().classes('gap-3 self-center flex-wrap justify-center'):
-                if session.role is UserRole.CUSTOMER:
-                    ui.button(
-                        'Manage Addresses',
-                        on_click=lambda: ui.navigate.to('/addresses'),
-                    ).classes('bg-primary text-white')
-                else:
-                    workspace = access_policy.default_route_for(session.role)
-                    ui.button(
-                        'Open Workspace',
-                        on_click=lambda w=workspace: ui.navigate.to(w),
-                    ).classes('bg-primary text-white')
-                ui.button(
-                    'Switch Role',
-                    on_click=lambda: ui.navigate.to('/login'),
-                ).props('outline')
-                ui.button('Logout', on_click=on_logout).props('outline').classes('text-red-600')
+                            ui.label(f'{item.item_name} — {item.item_base_price:,.0f} VND')
+                            ui.label(status_txt).classes(f'text-sm font-medium {status_cls}')
+            ui.button('Proceed to Checkout', on_click=lambda: ui.navigate.to('/checkout')).classes('bg-primary text-white self-center')
 
 
 @ui.page('/addresses')
 def addresses_page():
-    layout, session = guard_route('/addresses')
-    if layout is None or session is None:
+    if current_customer is None:
+        ui.navigate.to('/login')
         return
-    customer_id = session.user_id
+    layout = create_layout()
+    layout.set_user_info({'name': current_customer.full_name, 'id': current_customer.customer_id})
+    layout.build()
     with layout.content_container:
         with ui.column().classes('w-full max-w-3xl mx-auto gap-4'):
             ui.label('My Delivery Addresses').classes('text-h4 text-center mb-2')
@@ -483,14 +332,14 @@ def addresses_page():
             def _render() -> None:
                 addr_list.clear()
                 with addr_list:
-                    for addr in customer_ctrl.list_addresses(customer_id):
+                    for addr in customer_ctrl.list_addresses(current_customer.customer_id):
                         with ui.card().classes('w-full p-3'):
                             with ui.row().classes('w-full items-center justify-between'):
                                 ui.label(f'{addr.street}, {addr.district} ({addr.location_type.value})')
                                 ui.button(
                                     'Archive',
                                     on_click=lambda aid=addr.address_id: (
-                                        customer_ctrl.archive_address(customer_id, aid),
+                                        customer_ctrl.archive_address(current_customer.customer_id, aid),
                                         _render(),
                                     ),
                                 ).props('flat color=negative')
@@ -505,7 +354,7 @@ def addresses_page():
                 def _add() -> None:
                     try:
                         customer_ctrl.add_address(
-                            customer_id,
+                            current_customer.customer_id,
                             AddressDTO(street=street_in.value, district=district_in.value, location_type=AddressType(type_in.value)),
                         )
                         ui.notify('Address added!', type='positive')
@@ -518,71 +367,65 @@ def addresses_page():
 
 @ui.page('/kitchen')
 def kitchen_page_route():
-    layout, session = guard_route('/kitchen')
-    if layout is None or session is None:
-        return
     # Auto-ingest newly PLACED orders from UC #3 checkout into UC #8 KDS
     for order in repos.orders.list_all():
         if order.state is OrderState.PLACED:
             kitchen_ctrl.ingest_order(order.order_id, capacity_already_reserved=True)
+    layout = create_layout()
+    if current_customer:
+        layout.set_user_info({'name': current_customer.full_name, 'id': current_customer.customer_id})
+    layout.build()
     KitchenPage(
         layout,
         kitchen_ctrl,
-        hub_id=session.hub_id or 'HUB-001',
+        hub_id='HUB-001',
         on_order_ready=delivery_ctrl.create_dispatch_offer,
     ).show()
 
 
 @ui.page('/shipper')
 def shipper_page_route():
-    layout, session = guard_route('/shipper')
-    if layout is None or session is None:
-        return
-    ShipperPage(layout, delivery_ctrl, shipper_id=session.shipper_id or 'SHP-001').show()
+    layout = create_layout()
+    if current_customer:
+        layout.set_user_info({'name': current_customer.full_name, 'id': current_customer.customer_id})
+    layout.build()
+    ShipperPage(layout, delivery_ctrl, shipper_id='SHP-001').show()
 
 
 @ui.page('/catalog')
 def catalog_page_route():
-    layout, _ = guard_route('/catalog')
-    if layout is None:
-        return
+    layout = create_layout()
+    if current_customer:
+        layout.set_user_info({'name': current_customer.full_name, 'id': current_customer.customer_id})
+    layout.build()
     CatalogPage(layout, catalog_ctrl).show()
 
 
 @ui.page('/catalog/{brand_id}')
 def brand_detail_page_route(brand_id: str):
-    layout, _ = guard_route(f'/catalog/{brand_id}')
-    if layout is None:
-        return
+    layout = create_layout()
+    if current_customer:
+        layout.set_user_info({'name': current_customer.full_name, 'id': current_customer.customer_id})
+    layout.build()
     BrandDetailPage(layout, catalog_ctrl, brand_id=brand_id).show()
 
 
 @ui.page('/reports')
 def reports_page_route():
-    layout, _ = guard_route('/reports')
-    if layout is None:
-        return
+    layout = create_layout()
+    if current_customer:
+        layout.set_user_info({'name': current_customer.full_name, 'id': current_customer.customer_id})
+    layout.build()
     ReportingPage(layout, report_ctrl).show()
 
 
 @ui.page('/track/{order_id}')
 def track_page(order_id: str):
-    route = f'/track/{order_id}'
-    layout, session = guard_route(route)
-    if layout is None or session is None:
-        return
+    layout = create_layout()
+    if current_customer:
+        layout.set_user_info({'name': current_customer.full_name, 'id': current_customer.customer_id})
+    layout.build()
     order = repos.orders.find_by_id(order_id)
-    if order is not None and not access_policy.can_view_order(session, order.customer_id):
-        AccessDeniedPage(
-            layout=layout,
-            attempted_route=route,
-            session=session,
-            required_roles=(UserRole.HUB_STAFF, UserRole.SHIPPER, UserRole.ADMINISTRATOR),
-            fallback_route=access_policy.default_route_for(session.role),
-            reason='Customers may only view tracking details for their own orders.',
-        ).show()
-        return
-
     kitchen_order = repos.kitchen.find_kitchen_order(order_id)
     assignment = repos.deliveries.find_assignment_by_order(order_id)
     with layout.content_container:
@@ -605,10 +448,4 @@ def track_page(order_id: str):
 
 
 if __name__ in {"__main__", "__mp_main__"}:
-    ui.run(
-        title='SaigonBite',
-        port=8080,
-        host='0.0.0.0',
-        show=False,
-        storage_secret='saigonbite-rbac-session-secret',
-    )
+    ui.run(title='SaigonBite', port=8080, host='0.0.0.0', show=False)
