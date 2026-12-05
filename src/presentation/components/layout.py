@@ -8,13 +8,19 @@ from typing import Callable, Optional
 class Layout:
     """Main application layout with header, navigation, and content area."""
 
-    def __init__(self, title: str = 'SaigonBite', on_logout: Optional[Callable] = None):
+    def __init__(
+        self,
+        title: str = 'SaigonBite',
+        on_logout: Optional[Callable] = None,
+        current_route: str = '/',
+    ):
         self.title = title
         self._on_logout = on_logout
         self._nav_items: list[tuple[str, str, Callable]] = []  # (label, route, handler)
-        self._current_route: str = '/'
+        self._current_route: str = current_route
         self._content_container: Optional[ui.element] = None
         self._user_info: Optional[dict] = None
+        self._header_role_badge: Optional[ui.element] = None
 
     def add_nav_item(self, label: str, route: str, handler: Callable) -> None:
         """Add a navigation item."""
@@ -31,13 +37,25 @@ class Layout:
         self._update_header()
 
     def _update_header(self) -> None:
-        """Update header with user info if available."""
+        """Update header with user info and RBAC role badge if available."""
         if hasattr(self, '_header_user_label') and self._header_user_label:
             if self._user_info:
                 self._header_user_label.set_text(f'👤 {self._user_info.get("name", "User")}')
                 self._header_user_label.visible = True
+                if self._header_role_badge is not None:
+                    role_name = str(self._user_info.get("role", ""))
+                    badge_color = str(self._user_info.get("badge_color", "primary"))
+                    if role_name:
+                        self._header_role_badge.set_text(role_name)
+                        self._header_role_badge.props(f"color={badge_color}")
+                        self._header_role_badge.visible = True
+                    else:
+                        self._header_role_badge.visible = False
             else:
                 self._header_user_label.visible = False
+                if self._header_role_badge is not None:
+                    self._header_role_badge.visible = False
+        self._update_auth_buttons()
 
     def build(self) -> ui.element:
         """Build the layout structure."""
@@ -57,7 +75,14 @@ class Layout:
                     
                     # User info / auth buttons
                     with ui.row().classes('gap-2 items-center') as self._auth_area:
-                        self._header_user_label = ui.label('').classes('text-sm text-gray-600')
+                        self._header_role_badge = ui.badge('', color='primary').classes(
+                            'text-xs font-semibold px-2 py-0.5'
+                        )
+                        self._header_role_badge.visible = False
+
+                        self._header_user_label = ui.button('', on_click=lambda: self._navigate('/profile', None))
+                        self._header_user_label.props('flat dense no-caps icon=account_circle')
+                        self._header_user_label.classes('text-sm text-primary')
                         self._header_user_label.visible = False
                         
                         self._login_btn = ui.button('Login', on_click=lambda: self._navigate('/login', None))
