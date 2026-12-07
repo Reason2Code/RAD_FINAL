@@ -1,30 +1,28 @@
 """NiceGUI refactored view for UC #14 Virtual Brand Management using new UI components (author: 524H0006)."""
 from __future__ import annotations
 
-from typing import Callable
+from collections.abc import Callable
+from typing import ClassVar
 
 from nicegui import ui
 
 from ..controllers.brand_dto import BrandDTO
 from ..controllers.menu_catalog_controller import MenuCatalogController
-from .components.ui_components import (
-    Theme,
-    MetricCard,
-    FilterBar,
-    StatusBadge,
-    ModalBase,
-    KPICard,
+from .components import (
     DataTableColumns,
+    FilterBar,
+    MetricCard,
+    ModalBase,
     ResponsiveDataTable,
-    Card,
-    Alert,
+    StatusBadge,
+    Theme,
 )
 
 
 class BrandManagementView:
     """Refactored presentation class for UC #14 Virtual Brand Directory using new UI components."""
 
-    CUISINE_PRESETS = [
+    CUISINE_PRESETS: ClassVar[list[str]] = [
         "Traditional Vietnamese Pho",
         "Street Food & Sandwiches",
         "Broken Rice & Claypot Specialties",
@@ -55,10 +53,10 @@ class BrandManagementView:
             self._build_header()
             self._render_kpis()
             self._build_filter_bar()
-            self._brands_container = ui.column().classes(f"w-full")
+            self._brands_container = ui.column().classes("w-full")
             self._batch_bar_container = ui.row().classes(
-                f"w-full items-center justify-between bg-gray-50 border border-gray-200 "
-                f"rounded-xl px-4 py-3 flex-wrap gap-3"
+                "w-full items-center justify-between bg-gray-50 border border-gray-200 "
+                "rounded-xl px-4 py-3 flex-wrap gap-3"
             )
             self._render_brands_table()
             self._render_batch_bar()
@@ -254,7 +252,7 @@ class BrandManagementView:
 
         with self._brands_container:
             if not brands:
-                with ui.column().classes(f"w-full items-center py-10 text-gray-500 gap-2"):
+                with ui.column().classes("w-full items-center py-10 text-gray-500 gap-2"):
                     ui.icon("storefront").classes("text-4xl text-gray-300")
                     ui.label("No virtual brands match the current filters.")
                 return
@@ -263,7 +261,7 @@ class BrandManagementView:
             columns = DataTableColumns.brand_management()
             rows = []
             for brand in brands:
-                code = self._brand_code(brand.brand_name, brand.brand_id)
+                self._brand_code(brand.brand_name, brand.brand_id)
                 hub = hub_map.get(brand.assigned_hub_id)
                 hub_label = (
                     f"{brand.assigned_hub_id} ({hub.district})"
@@ -274,7 +272,7 @@ class BrandManagementView:
                 is_selected = brand.brand_id in self._selected_brand_ids
 
                 # Status badge
-                status_badge = StatusBadge.create(
+                StatusBadge.create(
                     'active' if not brand.is_archived else 'inactive',
                     variant='uc14',
                     size='md',
@@ -284,7 +282,6 @@ class BrandManagementView:
                     'id': brand.brand_id,
                     'select': is_selected,
                     'name': brand.brand_name,
-                    'id': brand.brand_id,
                     'category': brand.cuisine_type,
                     'hub': hub_label,
                     'items': f"{active_count} {'Item' if active_count == 1 else 'Items'}",
@@ -295,7 +292,7 @@ class BrandManagementView:
             # Use ResponsiveDataTable for mobile cards / desktop table
             def render_desktop_row(row: dict, container: ui.element) -> None:
                 """Render a desktop table row with custom cells."""
-                pass  # Handled by table slots
+                # Handled by table slots
 
             def render_mobile_card(row: dict, container: ui.element) -> None:
                 """Render a mobile card for a brand."""
@@ -365,8 +362,8 @@ class BrandManagementView:
                             variant='uc14',
                             size='md',
                         )
-                    with ui.row().classes("w-full justify-end items-center"):
-                        with ui.button(icon="more_vert").props(
+                    with ui.row().classes("w-full justify-end items-center"), \
+                         ui.button(icon="more_vert").props(
                             "flat dense round size=sm"
                         ) as menu_btn:
                             menu_btn.props(f'test-tag=brand-menu-{brand_id}')

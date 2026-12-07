@@ -1,14 +1,14 @@
 """NiceGUI Brand Detail & Menu Item Management view for UC #14 (author: 524H0006)."""
 from __future__ import annotations
 
-from typing import Callable
+from collections.abc import Callable
 
 from nicegui import ui
 
 from ..controllers.menu_catalog_controller import MenuCatalogController
 from ..controllers.menu_item_dto import MenuItemDTO
 from ..domain.entities.catalog_enums import MenuItemState, StationType
-from .components.ui_components import Theme
+from .components import Theme
 
 
 class BrandDetailView:
@@ -122,8 +122,8 @@ class BrandDetailView:
                                 ui.label(brand.brand_description).classes(
                                     f"text-sm text-[{Theme.TEXT_PRIMARY}]/70 mt-0.5"
                                 )
-                            with ui.row().classes("items-center gap-1.5 mt-1"):
-                                with ui.row().classes(
+                            with ui.row().classes("items-center gap-1.5 mt-1"), \
+                                 ui.row().classes(
                                     f"items-center gap-1 px-2.5 py-0.5 rounded-full bg-[{Theme.BG_SECONDARY_LIGHT}]/40 "
                                     f"border border-[{Theme.SECONDARY}]/20 text-[{Theme.SECONDARY}] text-xs font-semibold"
                                 ):
@@ -308,60 +308,60 @@ class BrandDetailView:
                 row_cls = "bg-red-50/30" if is_out_of_stock else f"hover:bg-[{Theme.INPUT_BG}]"
 
                 # Mobile: Card layout
-                with ui.column().classes(f"w-full border-b border-[{Theme.BORDER}] lg:hidden"):
-                    with ui.column().classes("px-4 py-3 gap-2"):
-                        with ui.row().classes("w-full items-start justify-between gap-2"):
-                            with ui.column().classes("flex-1 min-w-0 gap-1"):
-                                ui.label(item.item_name).classes("text-sm font-bold text-[{Theme.TEXT_PRIMARY}]")
-                                ui.label(item.item_description or "No description").classes(
-                                    f"text-xs text-[{Theme.TEXT_PRIMARY}]/70"
+                with ui.column().classes(f"w-full border-b border-[{Theme.BORDER}] lg:hidden"), \
+                     ui.column().classes("px-4 py-3 gap-2"), \
+                     ui.row().classes("w-full items-start justify-between gap-2"), \
+                     ui.column().classes("flex-1 min-w-0 gap-1"):
+                    ui.label(item.item_name).classes("text-sm font-bold text-[{Theme.TEXT_PRIMARY}]")
+                    ui.label(item.item_description or "No description").classes(
+                        f"text-xs text-[{Theme.TEXT_PRIMARY}]/70"
+                    )
+                    with ui.row().classes("items-center gap-2"):
+                        if item.is_archived:
+                            ui.label("ARCHIVED").classes(
+                                f"px-2.5 py-0.5 rounded-full bg-[{Theme.INPUT_BG}] text-[{Theme.TEXT_PRIMARY}]/70 "
+                                "text-xs font-bold"
+                            )
+                        else:
+                            stock_switch = ui.switch(
+                                text="Out of Stock" if is_out_of_stock else "In Stock",
+                                value=not is_out_of_stock,
+                                on_change=lambda e, iid=item.item_id: self._toggle_stockout(
+                                    iid, not bool(e.value)
+                                ),
+                            ).props("dense color=positive")
+                            stock_switch.props(f'test-tag=stock-switch-{item.item_id}')
+                        with ui.button(icon="more_vert").props(
+                            "flat dense round size=sm color=grey-7"
+                        ) as menu_btn:
+                            menu_btn.props(f'test-tag=item-menu-{item.item_id}')
+                            with ui.menu().props("auto-close"):
+                                ui.menu_item(
+                                    "Edit Menu Item",
+                                    on_click=lambda it=item: self._open_edit_item_dialog(it),
                                 )
-                            with ui.row().classes("items-center gap-2"):
-                                if item.is_archived:
-                                    ui.label("ARCHIVED").classes(
-                                        f"px-2.5 py-0.5 rounded-full bg-[{Theme.INPUT_BG}] text-[{Theme.TEXT_PRIMARY}]/70 "
-                                        "text-xs font-bold"
-                                    )
-                                else:
-                                    stock_switch = ui.switch(
-                                        text="Out of Stock" if is_out_of_stock else "In Stock",
-                                        value=not is_out_of_stock,
-                                        on_change=lambda e, iid=item.item_id: self._toggle_stockout(
-                                            iid, not bool(e.value)
+                                ui.separator()
+                                if not item.is_archived:
+                                    ui.menu_item(
+                                        "Archive Menu Item",
+                                        on_click=lambda iid=item.item_id: self._deactivate_item(
+                                            iid
                                         ),
-                                    ).props("dense color=positive")
-                                    stock_switch.props(f'test-tag=stock-switch-{item.item_id}')
-                                with ui.button(icon="more_vert").props(
-                                    "flat dense round size=sm color=grey-7"
-                                ) as menu_btn:
-                                    menu_btn.props(f'test-tag=item-menu-{item.item_id}')
-                                    with ui.menu().props("auto-close"):
-                                        ui.menu_item(
-                                            "Edit Menu Item",
-                                            on_click=lambda it=item: self._open_edit_item_dialog(it),
-                                        )
-                                        ui.separator()
-                                        if not item.is_archived:
-                                            ui.menu_item(
-                                                "Archive Menu Item",
-                                                on_click=lambda iid=item.item_id: self._deactivate_item(
-                                                    iid
-                                                ),
-                                            ).classes("text-red-600")
-                                        else:
-                                            ui.menu_item(
-                                                "Restore Menu Item",
-                                                on_click=lambda iid=item.item_id: self._activate_item(iid),
-                                            ).classes("text-emerald-700")
+                                    ).classes("text-red-600")
+                                else:
+                                    ui.menu_item(
+                                        "Restore Menu Item",
+                                        on_click=lambda iid=item.item_id: self._activate_item(iid),
+                                    ).classes("text-emerald-700")
 
-                        with ui.row().classes("w-full gap-3 flex-wrap text-xs"):
-                            ui.label(item.station_type.value).classes(
-                                f"px-2.5 py-0.5 rounded bg-[{Theme.BG_SECONDARY_LIGHT}]/40 border border-[{Theme.SECONDARY}]/20 "
-                                f"text-[{Theme.SECONDARY}] font-mono font-bold"
-                            )
-                            ui.label(f"{item.item_base_price:,.0f} ₫").classes(
-                                f"font-mono text-sm font-semibold text-[{Theme.TEXT_PRIMARY}]"
-                            )
+                    with ui.row().classes("w-full gap-3 flex-wrap text-xs"):
+                        ui.label(item.station_type.value).classes(
+                            f"px-2.5 py-0.5 rounded bg-[{Theme.BG_SECONDARY_LIGHT}]/40 border border-[{Theme.SECONDARY}]/20 "
+                            f"text-[{Theme.SECONDARY}] font-mono font-bold"
+                        )
+                        ui.label(f"{item.item_base_price:,.0f} ₫").classes(
+                            f"font-mono text-sm font-semibold text-[{Theme.TEXT_PRIMARY}]"
+                        )
 
                 # Desktop: Table row
                 with ui.row().classes(
@@ -399,8 +399,8 @@ class BrandDetailView:
                             ).props("dense color=positive")
                             stock_switch.props(f'test-tag=stock-switch-{item.item_id}')
 
-                    with ui.row().classes("w-20 justify-end items-center"):
-                        with ui.button(icon="more_vert").props(
+                    with ui.row().classes("w-20 justify-end items-center"), \
+                         ui.button(icon="more_vert").props(
                             "flat dense round size=sm color=grey-7"
                         ) as menu_btn:
                             menu_btn.props(f'test-tag=item-menu-{item.item_id}')

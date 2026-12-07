@@ -1,19 +1,20 @@
 """NiceGUI admin view for UC #14 Virtual Brand Management directory (author: 524H0006)."""
 from __future__ import annotations
 
-from typing import Callable
+from collections.abc import Callable
+from typing import ClassVar
 
 from nicegui import ui
 
 from ..controllers.brand_dto import BrandDTO
 from ..controllers.menu_catalog_controller import MenuCatalogController
-from .components.ui_components import Theme, Card, Alert
+from .components import Theme
 
 
 class CatalogManagementView:
     """Presentation class for UC #14 Virtual Brand Directory using NiceGUI."""
 
-    CUISINE_PRESETS = [
+    CUISINE_PRESETS: ClassVar[list[str]] = [
         "Traditional Vietnamese Pho",
         "Street Food & Sandwiches",
         "Broken Rice & Claypot Specialties",
@@ -56,8 +57,8 @@ class CatalogManagementView:
                 f"w-full {Theme.CARD_BASE}"
             )
             self._batch_bar_container = ui.row().classes(
-                f"w-full items-center justify-between bg-gray-50 border border-gray-200 "
-                f"rounded-xl px-4 py-3 flex-wrap gap-3"
+                "w-full items-center justify-between bg-gray-50 border border-gray-200 "
+                "rounded-xl px-4 py-3 flex-wrap gap-3"
             )
 
             self._refresh_all()
@@ -152,7 +153,7 @@ class CatalogManagementView:
                 icon="filter_alt_off",
                 on_click=self._reset_filters,
             ).props("flat round").classes(
-                f"bg-white border border-gray-200 {Theme.get_input_classes('md')}"
+                "bg-white border border-gray-200 " + Theme.get_input_classes('md')
             ).tooltip("Reset Filters")
             reset_filters_btn.props('test-tag=reset-filters-button')
 
@@ -294,7 +295,7 @@ class CatalogManagementView:
                 ui.label("ACTIONS").classes("w-20 text-right")
 
             if not brands:
-                with ui.column().classes(f"w-full items-center py-10 text-gray-500 gap-2"):
+                with ui.column().classes("w-full items-center py-10 text-gray-500 gap-2"):
                     ui.icon("storefront").classes("text-4xl text-gray-300")
                     ui.label("No virtual brands match the current filters.")
                 return
@@ -311,9 +312,8 @@ class CatalogManagementView:
                 is_selected = brand.brand_id in self._selected_brand_ids
 
                 # Mobile: Card layout | Desktop: Table row
-                with ui.column().classes(f"w-full border-b border-[{Theme.BORDER}] hover:bg-gray-50 lg:hidden"):
-                    # Mobile card
-                    with ui.row().classes("w-full px-4 py-3 items-start gap-3"):
+                with ui.column().classes(f"w-full border-b border-[{Theme.BORDER}] hover:bg-gray-50 lg:hidden"), \
+                     ui.row().classes("w-full px-4 py-3 items-start gap-3"):
                         checkbox = ui.checkbox(
                             value=is_selected,
                             on_change=lambda e, bid=brand.brand_id: self._toggle_brand_selection(
@@ -363,16 +363,16 @@ class CatalogManagementView:
                             open_detail_btn.props(f'test-tag=open-brand-detail-{brand.brand_id}')
                             if not brand.is_archived:
                                 ui.label("ACTIVE").classes(
-                                    f"px-2.5 py-0.5 rounded-full bg-emerald-50 border "
+                                    "px-2.5 py-0.5 rounded-full bg-emerald-50 border "
                                     "border-emerald-200 text-emerald-700 text-xs font-bold"
                                 )
                             else:
                                 ui.label("INACTIVE").classes(
-                                    f"px-2.5 py-0.5 rounded-full bg-gray-100 border "
+                                    "px-2.5 py-0.5 rounded-full bg-gray-100 border "
                                     "border-gray-300 text-gray-600 text-xs font-bold"
                                 )
-                        with ui.row().classes("w-full justify-end items-center"):
-                            with ui.button(icon="more_vert").props(
+                        with ui.row().classes("w-full justify-end items-center"), \
+                             ui.button(icon="more_vert").props(
                                 "flat dense round size=sm"
                             ) as menu_btn:
                                 menu_btn.props(f'test-tag=brand-menu-{brand.brand_id}')
@@ -444,8 +444,8 @@ class CatalogManagementView:
                                 f"text-xs text-[{Theme.TEXT_MUTED}] truncate max-w-[210px]"
                             )
 
-                    with ui.row().classes("w-48"):
-                        with ui.row().classes(
+                    with ui.row().classes("w-48"), \
+                         ui.row().classes(
                             f"items-center gap-1 px-2.5 py-1 rounded-full bg-[{Theme.SECONDARY}]/10 "
                             f"border border-[{Theme.SECONDARY}]/20 text-[{Theme.SECONDARY}] text-xs font-semibold"
                         ):
@@ -475,8 +475,8 @@ class CatalogManagementView:
                                 "border-gray-300 text-gray-600 text-xs font-bold"
                             )
 
-                    with ui.row().classes("w-20 justify-end items-center"):
-                        with ui.button(icon="more_vert").props(
+                    with ui.row().classes("w-20 justify-end items-center"), \
+                         ui.button(icon="more_vert").props(
                             "flat dense round size=sm"
                         ) as menu_btn:
                             menu_btn.props(f'test-tag=brand-menu-{brand.brand_id}')
@@ -583,7 +583,7 @@ class CatalogManagementView:
                     f"text-[{Theme.TEXT_MUTED}] hover:text-[{Theme.TEXT_PRIMARY}]"
                 )
 
-            with ui.column().classes(f"w-full p-6 gap-4"):
+            with ui.column().classes("w-full p-6 gap-4"):
                 name_in = ui.input("Brand Name *", placeholder="e.g. Bếp Cô Ba").props(
                     "outlined dense"
                 ).classes(f"w-full {Theme.get_input_classes('md')}")
@@ -644,7 +644,7 @@ class CatalogManagementView:
                     f"text-[{Theme.TEXT_MUTED}] hover:text-[{Theme.TEXT_PRIMARY}]"
                 )
 
-            with ui.column().classes(f"w-full p-6 gap-4"):
+            with ui.column().classes("w-full p-6 gap-4"):
                 name_in = ui.input("Brand Name *", value=brand.brand_name).props(
                     "outlined dense"
                 ).classes(f"w-full {Theme.get_input_classes('md')}")
