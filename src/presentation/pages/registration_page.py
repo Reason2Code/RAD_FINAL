@@ -6,7 +6,7 @@ from typing import Optional
 
 from ..components.base_page import BasePage
 from ..components.layout import Layout
-from ..components.ui_components import Card, Form, FormField, Alert, LoadingSpinner, Stepper
+from ..components.ui_components import Card, Form, FormField, Alert, LoadingSpinner, Stepper, DecorativeBackdrop
 from src.controllers.customer_controller import CustomerAccountController
 from src.domain.entities.customer_account import CustomerAccount
 from src.domain.entities.customer_address import CustomerAddress
@@ -27,11 +27,16 @@ class RegistrationPage(BasePage):
 
     def build(self) -> None:
         """Build the registration page."""
-        with ui.column().classes('w-full max-w-2xl mx-auto gap-6'):
+        with ui.column().classes('w-full min-h-screen bg-[#F9F9FF] py-8 px-4'):
+            # Decorative background elements
+            DecorativeBackdrop.create()
+
             # Header
-            with ui.column().classes('text-center gap-2'):
-                ui.icon('person_add').classes('text-6xl text-primary')
-                ui.label('Welcome to SaigonBite').classes('text-h4 font-bold')
+            with ui.column().classes('text-center gap-3 mb-8'):
+                # Icon circle with Figma styling
+                with ui.card().classes('w-20 h-20 mx-auto flex items-center justify-center bg-[#E7EEFF] border-0 shadow-sm'):
+                    ui.icon('person_add').classes('text-4xl text-[#A33900]')
+                ui.label('Welcome to SaigonBite').classes('text-h4 font-bold text-gray-800')
                 ui.label('Create your account to start ordering').classes('text-body1 text-gray-600')
 
             # Stepper for registration flow
@@ -53,14 +58,14 @@ class RegistrationPage(BasePage):
                     self._build_address_step()
 
             # Navigation buttons
-            with ui.row().classes('w-full justify-between mt-4'):
-                self._back_btn = ui.button('Back', on_click=self._go_back).props('flat').classes('text-gray-600')
-                self._next_btn = ui.button('Next', on_click=self._go_next).classes('bg-primary text-white')
+            with ui.row().classes('w-full justify-between mt-6'):
+                self._back_btn = ui.button('Back', on_click=self._go_back).props('flat').classes('text-gray-600 h-12 rounded-lg')
+                self._next_btn = ui.button('Next', on_click=self._go_next).classes('bg-[#A33900] text-white h-12 rounded-lg font-semibold px-8')
             self._update_nav_buttons()
 
     def _build_account_step(self) -> None:
         """Build account information step."""
-        with Card('Account Information', 'Choose your account type and enter details'):
+        with Card('Account Information', 'Choose your account type and enter details', classes='w-full p-6 rounded-xl shadow-sm border border-gray-100'):
             # Account type selector
             with ui.row().classes('w-full gap-4'):
                 self._account_type = ui.radio(
@@ -79,46 +84,47 @@ class RegistrationPage(BasePage):
         self._account_form_container.clear()
         with self._account_form_container:
             is_local = self._account_type.value == 'local'
+            input_classes = 'w-full bg-[#F0F3FF] border border-gray-200 rounded-lg px-4'
 
             # Common fields
-            self._name_input = ui.input('Full Name', placeholder='Enter your full name').classes('w-full')
-            self._name_input.props('required')
-            self._password_input = ui.input('Password', placeholder='Create a password', password=True).classes('w-full')
-            self._password_input.props('required')
+            self._name_input = ui.input('Full Name', placeholder='Enter your full name').classes(input_classes)
+            self._name_input.props('required outlined')
+            self._password_input = ui.input('Password', placeholder='Create a password', password=True).classes(input_classes)
+            self._password_input.props('required outlined')
 
             if is_local:
-                self._phone_input = ui.input('Phone Number', placeholder='+84 90 123 4567').classes('w-full')
-                self._phone_input.props('required')
+                self._phone_input = ui.input('Phone Number', placeholder='+84 90 123 4567').classes(input_classes)
+                self._phone_input.props('required outlined')
             else:
-                self._email_input = ui.input('Email', placeholder='your@email.com').classes('w-full')
-                self._email_input.props('required type=email')
-                self._passport_input = ui.input('Passport Number', placeholder='Passport number').classes('w-full')
-                self._passport_input.props('required')
-                self._hotel_input = ui.input('Hotel Address', placeholder='Hotel name and address').classes('w-full')
-                self._hotel_input.props('required')
+                self._email_input = ui.input('Email', placeholder='your@email.com').classes(input_classes)
+                self._email_input.props('required outlined type=email')
+                self._passport_input = ui.input('Passport Number', placeholder='Passport number').classes(input_classes)
+                self._passport_input.props('required outlined')
+                self._hotel_input = ui.input('Hotel Address', placeholder='Hotel name and address').classes(input_classes)
+                self._hotel_input.props('required outlined')
 
     def _build_otp_step(self) -> None:
         """Build OTP verification step."""
-        with Card('Verify Your Account', 'Enter the 6-digit code sent to your contact'):
-            self._otp_input = ui.input('OTP Code', placeholder='123456').classes('w-full')
-            self._otp_input.props('required maxlength=6')
-            
-            with ui.row().classes('w-full justify-center gap-2 mt-4'):
-                ui.button('Resend OTP', on_click=self._resend_otp).props('flat').classes('text-primary')
-                ui.button('Verify', on_click=self._verify_otp).classes('bg-primary text-white')
+        with Card('Verify Your Account', 'Enter the 6-digit code sent to your contact', classes='w-full p-6 rounded-xl shadow-sm border border-gray-100'):
+            self._otp_input = ui.input('OTP Code', placeholder='123456').classes('w-full bg-[#F0F3FF] border border-gray-200 rounded-lg px-4 text-center text-2xl tracking-widest')
+            self._otp_input.props('required outlined maxlength=6')
 
-            self._otp_status = ui.label('').classes('text-center text-sm')
+            with ui.row().classes('w-full justify-center gap-2 mt-4'):
+                ui.button('Resend OTP', on_click=self._resend_otp).props('flat').classes('text-[#006398]')
+                ui.button('Verify', on_click=self._verify_otp).classes('bg-[#A33900] text-white')
+
+            self._otp_status = ui.label('').classes('text-center text-sm mt-2')
 
     def _build_address_step(self) -> None:
         """Build address entry step."""
-        with Card('Delivery Address', 'Add your default delivery address'):
+        with Card('Delivery Address', 'Add your default delivery address', classes='w-full p-6 rounded-xl shadow-sm border border-gray-100'):
             with Form(on_submit=self._save_address) as form:
                 form.add_field(FormField('street', 'Street Address', 'text', required=True, placeholder='123 Le Loi Street'))
                 form.add_field(FormField('district', 'District', 'text', required=True, placeholder='District 1'))
                 form.add_field(FormField('location_type', 'Location Type', 'select', required=True, 
                     options={t.value: t.value for t in AddressType}, value=AddressType.HOME.value))
                 form.add_field(FormField('note', 'Delivery Note (optional)', 'textarea', placeholder='e.g., Ring doorbell twice'))
-                form.add_submit_button('Save Address & Continue')
+                form.add_submit_button('Save Address & Continue', classes='w-full mt-4 bg-[#A33900] text-white h-12 rounded-lg font-semibold')
 
             # Address list
             self._address_list_container = ui.column().classes('w-full mt-6')

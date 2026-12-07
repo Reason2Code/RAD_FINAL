@@ -1,34 +1,12 @@
-"""Runnable NiceGUI Platform Management demo wiring UC #14 & UC #16 (author: 524H0006)."""
+"""Thin shim — delegates to the unified SaigonBite app (src.presentation.app)."""
 from __future__ import annotations
 
-from decimal import Decimal
-
+import src.presentation.app  # noqa: F401 - registers all unified 6-UC NiceGUI routes
 from nicegui import ui
 
-from ..controllers.management_report_controller import ManagementReportController
-from ..controllers.menu_catalog_controller import MenuCatalogController
-from ..data_access.repositories.customer_repository import InMemoryCustomerRepository
-from ..data_access.repositories.hub_repository import InMemoryHubRepository
-from ..data_access.repositories.menu_repository import InMemoryMenuRepository
-from ..data_access.repositories.order_repository import InMemoryOrderRepository
-from ..data_access.repositories.reporting_repository import InMemoryReportingRepository
-from ..data_access.repositories.repository_bundle import RepositoryBundle
-from ..data_access.repositories.voucher_repository import InMemoryVoucherRepository
-from ..domain.entities.cart_item import CartItem
-from ..domain.entities.catalog_enums import MenuItemState, StationType
-from ..domain.entities.customer_address import CustomerAddress
-from ..domain.entities.customer_enums import AddressType
-from ..domain.entities.hub import Hub
-from ..domain.entities.menu_item import MenuItem
-from ..domain.entities.order_aggregate import Order
-from ..domain.entities.order_enums import PaymentMethod, PaymentState
-from ..domain.entities.payment_transaction import PaymentTransaction
-from ..domain.entities.virtual_brand import VirtualBrand
-from ..domain.services.catalog_service import CatalogService
-from ..domain.services.report_analytics_service import ReportAnalyticsService
-from .brand_detail_view import BrandDetailView
-from .catalog_management_view import CatalogManagementView
-from .reporting_dashboard_view import ReportingDashboardView
+if __name__ in {"__main__", "__mp_main__"}:
+    ui.run(title="SaigonBite", port=8093, host="127.0.0.1", show=False,
+           storage_secret="saigonbite-rbac-session-secret")
 
 
 class PlatformManagementApp:
@@ -196,7 +174,7 @@ class PlatformManagementApp:
     def _show_brand_list(self, container: ui.element) -> None:
         container.clear()
         with container:
-            CatalogManagementView(
+            BrandManagementView(
                 self.catalog_controller,
                 on_open_brand=lambda bid: self._show_brand_detail(container, bid),
             ).build()
@@ -220,9 +198,9 @@ class PlatformManagementApp:
                 catalog_slot = ui.column().classes("w-full")
                 self._show_brand_list(catalog_slot)
             with ui.tab_panel(reports_tab):
-                ReportingDashboardView(self.report_controller).build()
+                FinancialDashboardView(self.report_controller).build()
 
-        ui.run(title="SaigonBite Platform Management Demo (524H0006)", reload=False)
+        ui.run(title="SaigonBite Platform Management Demo (524H0006)", port=8092, host='127.0.0.1', reload=False)
 
 
 if __name__ == "__main__":
