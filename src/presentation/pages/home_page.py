@@ -53,30 +53,30 @@ class HomePage(BasePage):
         primary_label, primary_route, primary_icon = self._primary_action()
         secondary_label, secondary_route, secondary_icon = self._secondary_action()
 
-        with ui.column().classes('w-full max-w-4xl mx-auto gap-8'):
+        with ui.column().classes('w-full max-w-5xl mx-auto gap-8 px-2 sm:px-4'):
             # Hero section
-            with ui.column().classes('text-center gap-4 py-12'):
-                ui.icon('restaurant').classes('text-8xl text-primary')
-                ui.label('SaigonBite').classes('text-h1 font-bold')
-                ui.label('Authentic Vietnamese Food Delivery').classes('text-h5 text-gray-600')
+            with ui.column().classes('w-full items-center text-center gap-4 py-8 sm:py-12'):
+                ui.icon('restaurant').classes('text-6xl sm:text-8xl text-primary')
+                ui.label('SaigonBite').classes('text-3xl sm:text-5xl font-bold text-[#161a22]')
+                ui.label('Authentic Vietnamese Food Delivery').classes('text-lg sm:text-2xl text-gray-600')
                 ui.label(
                     'Fresh ingredients, traditional recipes, delivered to your door'
-                ).classes('text-body1 text-gray-500 max-w-2xl mx-auto')
+                ).classes('text-sm sm:text-base text-gray-500 max-w-2xl mx-auto')
 
-                with ui.row().classes('justify-center gap-4 mt-4'):
+                with ui.row().classes('w-full justify-center flex-wrap gap-3 sm:gap-4 mt-4'):
                     ui.button(
                         primary_label,
                         on_click=lambda r=primary_route: ui.navigate.to(r),
                         icon=primary_icon,
-                    ).classes('bg-primary text-white text-lg px-8 py-3')
+                    ).classes('bg-primary text-white text-base sm:text-lg px-6 sm:px-8 py-2.5 sm:py-3')
                     ui.button(
                         secondary_label,
                         on_click=lambda r=secondary_route: ui.navigate.to(r),
                         icon=secondary_icon,
-                    ).props('outline').classes('text-primary text-lg px-8 py-3')
+                    ).props('outline').classes('text-primary text-base sm:text-lg px-6 sm:px-8 py-2.5 sm:py-3')
 
             # Features
-            with ui.row().classes('w-full gap-4'):
+            with ui.element('div').classes('grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 w-full'):
                 features = [
                     ('local_dining', 'Authentic Flavors', 'Traditional Vietnamese recipes from local chefs'),
                     ('delivery_dining', 'Fast Delivery', 'Hot meals delivered in under 45 minutes'),
@@ -85,27 +85,30 @@ class HomePage(BasePage):
                 ]
 
                 for icon, title, desc in features:
-                    with ui.column().classes('flex-1'):
-                        with Card(title, desc, classes='w-full p-6 h-full text-center'):
-                            ui.icon(icon).classes('text-4xl text-primary mb-2')
+                    with ui.card().classes('w-full p-6 h-full flex flex-col items-center text-center gap-3 rounded-xl border border-[#e2e6ee] bg-white shadow-sm'):
+                        ui.icon(icon).classes('text-4xl text-[#b84405]')
+                        ui.label(title).classes('text-base font-semibold text-[#161a22]')
+                        ui.label(desc).classes('text-sm text-[#4b5565]')
 
             # CTA
-            with Card('', '', classes='w-full p-8 bg-primary text-white text-center'):
+            with ui.card().classes('w-full p-6 sm:p-8 rounded-xl text-center items-center shadow-md').style(
+                'background: linear-gradient(135deg, #b84405 0%, #993703 100%); color: #ffffff;'
+            ):
                 if self._current_role is None:
-                    ui.label('Ready to Order or Manage Operations?').classes('text-h5 mb-2')
+                    ui.label('Ready to Order or Manage Operations?').classes('text-xl sm:text-2xl font-bold text-white mb-2')
                     ui.label(
                         'Sign in as Customer, Hub Staff, Shipper, or Administrator to access your workspace'
-                    ).classes('text-body1 mb-4 opacity-90')
+                    ).classes('text-sm sm:text-base text-white opacity-90 mb-4 max-w-2xl')
                     ui.button(
                         'Sign In / Choose Role',
                         on_click=lambda: ui.navigate.to('/login'),
                         icon='arrow_forward',
-                    ).classes('bg-white text-primary px-8 py-3')
+                    ).props('unelevated no-caps').style('background: #ffffff !important; color: #b84405 !important;').classes('font-semibold px-6 sm:px-8 py-2.5 sm:py-3')
                 else:
-                    ui.label(f'Signed in as {self._current_role.label}').classes('text-h5 mb-2')
-                    ui.label(self._current_role.description).classes('text-body1 mb-4 opacity-90')
+                    ui.label(f'Signed in as {self._current_role.label}').classes('text-xl sm:text-2xl font-bold text-white mb-2')
+                    ui.label(self._current_role.description).classes('text-sm sm:text-base text-white opacity-90 mb-4 max-w-2xl')
                     ui.button(
                         primary_label,
                         on_click=lambda r=primary_route: ui.navigate.to(r),
                         icon='arrow_forward',
-                    ).classes('bg-white text-primary px-8 py-3')
+                    ).props('unelevated no-caps').style('background: #ffffff !important; color: #b84405 !important;').classes('font-semibold px-6 sm:px-8 py-2.5 sm:py-3')

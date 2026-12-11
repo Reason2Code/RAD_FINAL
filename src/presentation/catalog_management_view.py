@@ -1,18 +1,20 @@
 """NiceGUI admin view for UC #14 Virtual Brand Management directory (author: 524H0006)."""
 from __future__ import annotations
 
-from typing import Callable
+from collections.abc import Callable
+from typing import ClassVar
 
 from nicegui import ui
 
 from ..controllers.brand_dto import BrandDTO
 from ..controllers.menu_catalog_controller import MenuCatalogController
+from .components import Theme
 
 
 class CatalogManagementView:
     """Presentation class for UC #14 Virtual Brand Directory using NiceGUI."""
 
-    CUISINE_PRESETS = [
+    CUISINE_PRESETS: ClassVar[list[str]] = [
         "Traditional Vietnamese Pho",
         "Street Food & Sandwiches",
         "Broken Rice & Claypot Specialties",
@@ -42,18 +44,19 @@ class CatalogManagementView:
         self._sort_select = None
 
     def build(self) -> None:
-        with ui.column().classes("w-full max-w-7xl mx-auto gap-5 py-2"):
+        with ui.column().classes(f"{Theme.CONTAINER} gap-5 py-4"):
             self._build_header()
+            # Responsive KPI grid: 1 col mobile, 2 col tablet, 3 col desktop
             self._kpi_container = ui.element("div").classes(
-                "w-full grid grid-cols-1 md:grid-cols-3 gap-4 items-stretch"
+                f"w-full grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 {Theme.GRID_GAP} items-stretch"
             )
             self._build_toolbar()
             self._brands_container = ui.column().classes(
-                "w-full bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden"
+                f"w-full {Theme.CARD_BASE}"
             )
             self._batch_bar_container = ui.row().classes(
-                "w-full items-center justify-between bg-slate-50 border border-slate-200 "
-                "rounded-xl px-4 py-3"
+                "w-full items-center justify-between bg-gray-50 border border-gray-200 "
+                "rounded-xl px-4 py-3 flex-wrap gap-3"
             )
 
             self._refresh_all()
@@ -65,44 +68,47 @@ class CatalogManagementView:
             ui.navigate.to(f"/catalog/{brand_id}")
 
     def _build_header(self) -> None:
-        with ui.row().classes("w-full items-start justify-between gap-4 flex-wrap"):
+        with ui.row().classes(f"w-full items-start justify-between gap-4 flex-wrap {Theme.FLEX_WRAP}"):
             with ui.column().classes("gap-1"):
                 ui.label("VIRTUAL BRAND MANAGEMENT").classes(
-                    "text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight uppercase"
+                    f"{Theme.TEXT_H2} text-[{Theme.TEXT_PRIMARY}] tracking-tight uppercase"
                 )
                 ui.label(
                     "Manage virtual brands, hub assignments, and menu catalogs"
-                ).classes("text-sm text-slate-500")
+                ).classes(f"{Theme.TEXT_BODY_SM} text-gray-500")
 
-            with ui.row().classes("items-center gap-2"):
-                ui.button(
+            with ui.row().classes("items-center gap-2 flex-wrap"):
+                export_btn = ui.button(
                     "Export Matrix",
                     icon="file_download",
                     on_click=self._open_export_summary,
-                ).props("outline no-caps color=grey-8").classes(
-                    "bg-white rounded-lg font-semibold px-4"
+                ).props("outline no-caps").classes(
+                    f"bg-white border border-[{Theme.BORDER}] text-[{Theme.TEXT_PRIMARY}] rounded-lg px-4 h-10 font-medium text-sm"
                 )
-                ui.button(
+                export_btn.props('test-tag=export-matrix-button')
+                add_brand_btn = ui.button(
                     "Add Virtual Brand",
                     icon="add_circle",
                     on_click=self._open_create_brand_dialog,
-                ).props("unelevated no-caps color=deep-orange-9").classes(
-                    "rounded-lg font-semibold px-4"
+                ).props("unelevated no-caps").classes(
+                    f"{Theme.get_button_classes('primary', 'md')}"
                 )
+                add_brand_btn.props('test-tag=add-virtual-brand-button')
 
     def _build_toolbar(self) -> None:
         hub_options = self._hub_filter_options()
         with ui.row().classes(
-            "w-full bg-slate-100/80 border border-slate-200 p-3 rounded-xl items-center gap-3 flex-wrap"
+            f"w-full bg-[{Theme.INPUT_BG}] border border-[{Theme.BORDER}] p-3 rounded-xl items-center gap-3 flex-wrap"
         ):
             self._search_input = (
                 ui.input(
                     placeholder="Search virtual brands by name, cuisine, or ID...",
                     on_change=self._on_search_change,
                 )
-                .props("outlined dense clearable bg-color=white")
-                .classes("flex-1 min-w-[240px]")
+                .props("outlined dense clearable")
+                .classes("flex-1 min-w-[220px] bg-white rounded-lg")
             )
+            self._search_input.props('test-tag=search-brands-input')
             self._status_select = (
                 ui.select(
                     options={
@@ -113,18 +119,20 @@ class CatalogManagementView:
                     value=self._status_filter,
                     on_change=self._on_status_change,
                 )
-                .props("outlined dense bg-color=white")
-                .classes("w-56")
+                .props("outlined dense")
+                .classes("w-full sm:w-56 bg-white rounded-lg")
             )
+            self._status_select.props('test-tag=status-filter-select')
             self._hub_select = (
                 ui.select(
                     options=hub_options,
                     value=self._hub_filter,
                     on_change=self._on_hub_change,
                 )
-                .props("outlined dense bg-color=white")
-                .classes("w-56")
+                .props("outlined dense")
+                .classes("w-full sm:w-56 bg-white rounded-lg")
             )
+            self._hub_select.props('test-tag=hub-filter-select')
             self._sort_select = (
                 ui.select(
                     options={
@@ -135,15 +143,17 @@ class CatalogManagementView:
                     value=self._sort_mode,
                     on_change=self._on_sort_change,
                 )
-                .props("outlined dense bg-color=white")
-                .classes("w-52")
+                .props("outlined dense")
+                .classes("w-full sm:w-52 bg-white rounded-lg")
             )
-            ui.button(
+            self._sort_select.props('test-tag=sort-select')
+            reset_filters_btn = ui.button(
                 icon="filter_alt_off",
                 on_click=self._reset_filters,
-            ).props("flat round color=grey-7").classes(
-                "bg-white border border-slate-200"
+            ).props('flat round aria-label="Reset filters"').classes(
+                "w-10 h-10 shrink-0 bg-white border border-gray-200 text-gray-600"
             ).tooltip("Reset Filters")
+            reset_filters_btn.props('test-tag=reset-filters-button')
 
     def _hub_filter_options(self) -> dict[str, str]:
         hubs = self.controller.list_hubs()
@@ -210,54 +220,50 @@ class CatalogManagementView:
         active_items = self.controller.list_menu_items(include_archived=False)
         hubs = self.controller.list_hubs()
 
+        kpi_data = [
+            {
+                "title": "REGISTERED BRANDS",
+                "value": str(len(all_brands)),
+                "subtitle": "RECORDS",
+                "top_color": Theme.BORDER,
+                "value_color": Theme.TEXT_PRIMARY,
+                "subtitle_color": f"{Theme.TEXT_PRIMARY}/70",
+            },
+            {
+                "title": "ACTIVE VIRTUAL MENUS",
+                "value": str(len(active_items)),
+                "subtitle": "SKUs IN SERVICE",
+                "top_color": Theme.PRIMARY_LIGHT,
+                "value_color": Theme.TEXT_PRIMARY,
+                "subtitle_color": Theme.PRIMARY_LIGHT,
+            },
+            {
+                "title": "INTEGRATED HUBS",
+                "value": str(len(hubs)),
+                "subtitle": "FACILITIES",
+                "top_color": Theme.SECONDARY,
+                "value_color": Theme.TEXT_PRIMARY,
+                "subtitle_color": Theme.SECONDARY,
+            },
+        ]
+
         with self._kpi_container:
-            with ui.column().classes(
-                "h-full bg-slate-50 border border-slate-200 rounded-xl shadow-sm overflow-hidden gap-0"
-            ):
-                ui.element("div").classes("w-full h-1 bg-slate-400")
-                with ui.column().classes("p-4 gap-2 w-full"):
-                    ui.label("REGISTERED BRANDS").classes(
-                        "text-xs font-bold uppercase tracking-wider text-slate-500"
-                    )
-                    with ui.row().classes("items-baseline gap-2"):
-                        ui.label(str(len(all_brands))).classes(
-                            "text-3xl font-extrabold text-slate-900"
+            for kpi in kpi_data:
+                with ui.column().classes(
+                    f"h-full bg-[{Theme.INPUT_BG}] border border-[{Theme.BORDER}] rounded-xl shadow-sm overflow-hidden gap-0"
+                ):
+                    ui.element("div").classes(f"w-full h-1 bg-[{kpi['top_color']}]")
+                    with ui.column().classes("p-4 gap-2 w-full"):
+                        ui.label(kpi["title"]).classes(
+                            f"{Theme.TEXT_CAPTION} font-bold uppercase tracking-wider text-[{kpi['value_color']}]"
                         )
-                        ui.label("RECORDS").classes(
-                            "text-xs font-semibold uppercase text-slate-500"
-                        )
-
-            with ui.column().classes(
-                "h-full bg-slate-50 border border-slate-200 rounded-xl shadow-sm overflow-hidden gap-0"
-            ):
-                ui.element("div").classes("w-full h-1 bg-orange-600")
-                with ui.column().classes("p-4 gap-2 w-full"):
-                    ui.label("ACTIVE VIRTUAL MENUS").classes(
-                        "text-xs font-bold uppercase tracking-wider text-slate-500"
-                    )
-                    with ui.row().classes("items-baseline gap-2"):
-                        ui.label(str(len(active_items))).classes(
-                            "text-3xl font-extrabold text-slate-900"
-                        )
-                        ui.label("SKUs IN SERVICE").classes(
-                            "text-xs font-bold text-orange-700"
-                        )
-
-            with ui.column().classes(
-                "h-full bg-slate-50 border border-slate-200 rounded-xl shadow-sm overflow-hidden gap-0"
-            ):
-                ui.element("div").classes("w-full h-1 bg-sky-700")
-                with ui.column().classes("p-4 gap-2 w-full"):
-                    ui.label("INTEGRATED HUBS").classes(
-                        "text-xs font-bold uppercase tracking-wider text-slate-500"
-                    )
-                    with ui.row().classes("items-baseline gap-2"):
-                        ui.label(str(len(hubs))).classes(
-                            "text-3xl font-extrabold text-slate-900"
-                        )
-                        ui.label("FACILITIES").classes(
-                            "text-xs font-bold uppercase text-sky-700"
-                        )
+                        with ui.row().classes("items-baseline gap-2"):
+                            ui.label(kpi["value"]).classes(
+                                f"text-[40px] font-extrabold text-[{kpi['value_color']}]"
+                            )
+                            ui.label(kpi["subtitle"]).classes(
+                                f"{Theme.TEXT_CAPTION} font-semibold uppercase text-[{kpi['subtitle_color']}]"
+                            )
 
     def _render_brands_table(self) -> None:
         if self._brands_container is None:
@@ -272,9 +278,10 @@ class CatalogManagementView:
             item_counts[item.brand_id] = item_counts.get(item.brand_id, 0) + 1
 
         with self._brands_container:
+            # Table header - hidden on mobile, shown on desktop
             with ui.row().classes(
-                "w-full bg-slate-100 border-b border-slate-200 px-4 py-3 items-center "
-                "text-xs font-bold uppercase tracking-wider text-slate-600"
+                f"w-full bg-[{Theme.INPUT_BG}] border-b border-[{Theme.BORDER}] px-4 py-3 items-center "
+                f"{Theme.TEXT_CAPTION} font-bold uppercase tracking-wider text-[{Theme.TEXT_MUTED}] sb-desktop-lg flex"
             ):
                 ui.label("").classes("w-8")
                 ui.label("BRAND NAME").classes("flex-1 min-w-[200px]")
@@ -286,8 +293,8 @@ class CatalogManagementView:
                 ui.label("ACTIONS").classes("w-20 text-right")
 
             if not brands:
-                with ui.column().classes("w-full items-center py-10 text-slate-500 gap-2"):
-                    ui.icon("storefront").classes("text-4xl text-slate-300")
+                with ui.column().classes("w-full items-center py-10 text-gray-500 gap-2"):
+                    ui.icon("storefront").classes("text-4xl text-gray-300")
                     ui.label("No virtual brands match the current filters.")
                 return
 
@@ -302,59 +309,157 @@ class CatalogManagementView:
                 active_count = item_counts.get(brand.brand_id, 0)
                 is_selected = brand.brand_id in self._selected_brand_ids
 
+                # Mobile: Card layout | Desktop: Table row
+                with ui.column().classes(f"w-full border-b border-[{Theme.BORDER}] hover:bg-gray-50 sb-mobile-lg"), \
+                     ui.row().classes("w-full px-4 py-3 items-start gap-3"):
+                        checkbox = ui.checkbox(
+                            value=is_selected,
+                            on_change=lambda e, bid=brand.brand_id: self._toggle_brand_selection(
+                                bid, bool(e.value)
+                            ),
+                        ).classes("w-8 shrink-0 mt-1")
+                        checkbox.props(f'test-tag=brand-checkbox-{brand.brand_id}')
+
+                        with ui.column().classes("flex-1 min-w-0 gap-1"):
+                            brand_name_btn = ui.button(
+                                brand.brand_name,
+                                on_click=lambda bid=brand.brand_id: self._open_brand_detail(bid),
+                            ).props("flat dense no-caps").classes(
+                                f"text-sm font-bold leading-tight p-0 min-h-0 text-left text-[{Theme.TEXT_PRIMARY}]"
+                            )
+                            brand_name_btn.props(f'test-tag=brand-name-{brand.brand_id}')
+                            ui.label(f"ID: {brand.brand_id}").classes(
+                                f"text-xs font-mono text-[{Theme.TEXT_MUTED}]"
+                            )
+                            with ui.row().classes("gap-2 flex-wrap"):
+                                ui.label(code).classes(
+                                    f"px-2 py-1 rounded bg-[{Theme.INPUT_BG}] text-[{Theme.TEXT_PRIMARY}] text-xs "
+                                    "font-mono font-bold tracking-wider"
+                                )
+                                ui.label(brand.cuisine_type).classes(
+                                    f"text-sm font-medium text-[{Theme.TEXT_PRIMARY}] leading-tight"
+                                )
+                            if brand.brand_description:
+                                ui.label(brand.brand_description).classes(
+                                    f"text-xs text-[{Theme.TEXT_MUTED}] truncate"
+                                )
+                            with ui.row().classes("gap-2 flex-wrap items-center"):
+                                with ui.row().classes(
+                                    f"items-center gap-1 px-2.5 py-1 rounded-full bg-[{Theme.SECONDARY}]/10 "
+                                    f"border border-[{Theme.SECONDARY}]/20 text-[{Theme.SECONDARY}] text-xs font-semibold"
+                                ):
+                                    ui.icon("location_on").classes("text-xs")
+                                    ui.label(hub_label)
+                                badge_text = f"{active_count} {'Item' if active_count == 1 else 'Items'}"
+                            open_detail_btn = ui.button(
+                                badge_text,
+                                icon="open_in_new",
+                                on_click=lambda bid=brand.brand_id: self._open_brand_detail(bid),
+                            ).props("flat dense no-caps size=sm").classes(
+                                f"px-2.5 py-0.5 rounded-full bg-[{Theme.INPUT_BG}] text-[{Theme.PRIMARY_LIGHT}] text-xs font-semibold"
+                            ).tooltip("Open Brand Detail & Menu Items")
+                            open_detail_btn.props(f'test-tag=open-brand-detail-{brand.brand_id}')
+                            if not brand.is_archived:
+                                ui.label("ACTIVE").classes(
+                                    "px-2.5 py-0.5 rounded-full bg-emerald-50 border "
+                                    "border-emerald-200 text-emerald-700 text-xs font-bold"
+                                )
+                            else:
+                                ui.label("INACTIVE").classes(
+                                    "px-2.5 py-0.5 rounded-full bg-gray-100 border "
+                                    "border-gray-300 text-gray-600 text-xs font-bold"
+                                )
+                        with ui.row().classes("w-full justify-end items-center"), \
+                             ui.button(icon="more_vert").props(
+                                'flat dense round size=sm aria-label="Brand actions"'
+                            ) as menu_btn:
+                                menu_btn.props(f'test-tag=brand-menu-{brand.brand_id}')
+                                with ui.menu().props("auto-close"):
+                                    ui.menu_item(
+                                        "Manage Menu Items",
+                                        on_click=lambda bid=brand.brand_id: self._open_brand_detail(bid),
+                                    )
+                                    ui.menu_item(
+                                        "Edit Brand",
+                                        on_click=lambda b=brand: self._open_edit_brand_dialog(b),
+                                    )
+                                    ui.menu_item(
+                                        "Reassign Hub",
+                                        on_click=lambda b=brand: self._open_reassign_hub_dialog(b),
+                                    )
+                                    ui.separator()
+                                    if not brand.is_archived:
+                                        ui.menu_item(
+                                            "Archive Brand",
+                                            on_click=lambda bid=brand.brand_id: self._deactivate_brand(
+                                                bid
+                                            ),
+                                        ).classes("text-red-600")
+                                    else:
+                                        ui.menu_item(
+                                            "Restore Brand",
+                                            on_click=lambda bid=brand.brand_id: self._activate_brand(
+                                                bid
+                                            ),
+                                        ).classes("text-emerald-700")
+
+                # Desktop: Table row
                 with ui.row().classes(
-                    "w-full px-4 py-3 items-center border-b border-slate-100 hover:bg-slate-50"
+                    f"w-full px-4 py-3 items-center border-b border-[{Theme.BORDER}] hover:bg-gray-50 sb-desktop-lg flex"
                 ):
-                    ui.checkbox(
+                    checkbox = ui.checkbox(
                         value=is_selected,
                         on_change=lambda e, bid=brand.brand_id: self._toggle_brand_selection(
                             bid, bool(e.value)
                         ),
                     ).classes("w-8")
+                    checkbox.props(f'test-tag=brand-checkbox-{brand.brand_id}')
 
                     with ui.column().classes("flex-1 min-w-[200px] gap-0 items-start"):
-                        ui.button(
+                        brand_name_btn = ui.button(
                             brand.brand_name,
                             on_click=lambda bid=brand.brand_id: self._open_brand_detail(bid),
-                        ).props("flat dense no-caps color=grey-10").classes(
-                            "text-sm font-bold leading-tight p-0 min-h-0"
+                        ).props("flat dense no-caps").classes(
+                            f"text-sm font-bold leading-tight p-0 min-h-0 text-[{Theme.TEXT_PRIMARY}]"
                         )
+                        brand_name_btn.props(f'test-tag=brand-name-{brand.brand_id}')
                         ui.label(f"ID: {brand.brand_id}").classes(
-                            "text-xs font-mono text-slate-500"
+                            f"text-xs font-mono text-[{Theme.TEXT_MUTED}]"
                         )
 
                     with ui.row().classes("w-24 justify-center"):
                         ui.label(code).classes(
-                            "px-2 py-1 rounded bg-slate-200 text-slate-800 text-xs "
+                            f"px-2 py-1 rounded bg-[{Theme.INPUT_BG}] text-[{Theme.TEXT_PRIMARY}] text-xs "
                             "font-mono font-bold tracking-wider"
                         )
 
                     with ui.column().classes("w-56 gap-0"):
                         ui.label(brand.cuisine_type).classes(
-                            "text-sm font-medium text-slate-800 leading-tight"
+                            f"text-sm font-medium text-[{Theme.TEXT_PRIMARY}] leading-tight"
                         )
                         if brand.brand_description:
                             ui.label(brand.brand_description).classes(
-                                "text-xs text-slate-500 truncate max-w-[210px]"
+                                f"text-xs text-[{Theme.TEXT_MUTED}] truncate max-w-[210px]"
                             )
 
-                    with ui.row().classes("w-48"):
-                        with ui.row().classes(
-                            "items-center gap-1 px-2.5 py-1 rounded-full bg-sky-50 "
-                            "border border-sky-200 text-sky-800 text-xs font-semibold"
+                    with ui.row().classes("w-48"), \
+                         ui.row().classes(
+                            f"items-center gap-1 px-2.5 py-1 rounded-full bg-[{Theme.SECONDARY}]/10 "
+                            f"border border-[{Theme.SECONDARY}]/20 text-[{Theme.SECONDARY}] text-xs font-semibold"
                         ):
                             ui.icon("location_on").classes("text-xs")
                             ui.label(hub_label)
 
                     with ui.row().classes("w-36 justify-center"):
                         badge_text = f"{active_count} {'Item' if active_count == 1 else 'Items'}"
-                        ui.button(
+                        open_detail_btn = ui.button(
                             badge_text,
                             icon="open_in_new",
                             on_click=lambda bid=brand.brand_id: self._open_brand_detail(bid),
-                        ).props("flat dense no-caps color=deep-orange-9 size=sm").classes(
-                            "px-2.5 py-0.5 rounded-full bg-orange-50 text-xs font-semibold"
+                        ).props("flat dense no-caps size=sm").classes(
+                            f"px-2.5 py-0.5 rounded-full bg-[{Theme.INPUT_BG}] text-[{Theme.PRIMARY_LIGHT}] text-xs font-semibold"
                         ).tooltip("Open Brand Detail & Menu Items")
+                        open_detail_btn.props(f'test-tag=open-brand-detail-{brand.brand_id}')
 
                     with ui.row().classes("w-28 justify-center"):
                         if not brand.is_archived:
@@ -364,14 +469,15 @@ class CatalogManagementView:
                             )
                         else:
                             ui.label("INACTIVE").classes(
-                                "px-2.5 py-0.5 rounded-full bg-slate-100 border "
-                                "border-slate-300 text-slate-600 text-xs font-bold"
+                                "px-2.5 py-0.5 rounded-full bg-gray-100 border "
+                                "border-gray-300 text-gray-600 text-xs font-bold"
                             )
 
-                    with ui.row().classes("w-20 justify-end items-center"):
-                        with ui.button(icon="more_vert").props(
-                            "flat dense round size=sm color=grey-7"
-                        ):
+                    with ui.row().classes("w-20 justify-end items-center"), \
+                         ui.button(icon="more_vert").props(
+                            "flat dense round size=sm"
+                        ) as menu_btn:
+                            menu_btn.props(f'test-tag=brand-menu-{brand.brand_id}')
                             with ui.menu().props("auto-close"):
                                 ui.menu_item(
                                     "Manage Menu Items",
@@ -413,32 +519,35 @@ class CatalogManagementView:
         with self._batch_bar_container:
             with ui.row().classes("items-center gap-2 flex-wrap"):
                 ui.label("BATCH OP:").classes(
-                    "text-xs font-bold uppercase tracking-wider text-slate-500"
+                    f"{Theme.TEXT_CAPTION} font-bold uppercase tracking-wider text-[{Theme.TEXT_MUTED}]"
                 )
-                ui.button(
+                deactivate_btn = ui.button(
                     f"Deactivate Selected ({selected_count})",
                     icon="block",
                     on_click=self._batch_deactivate_brands,
-                ).props("outline dense no-caps color=negative").classes(
-                    "text-xs bg-white px-3 rounded-lg"
+                ).props("outline dense no-caps").classes(
+                    f"{Theme.get_button_classes('outline', 'sm')} text-red-600"
                 )
-                ui.button(
+                deactivate_btn.props('test-tag=batch-deactivate-button')
+                assign_hub_btn = ui.button(
                     "Assign to Hub",
                     icon="swap_horiz",
                     on_click=self._open_batch_reassign_dialog,
-                ).props("outline dense no-caps color=light-blue-9").classes(
-                    "text-xs bg-white px-3 rounded-lg"
+                ).props("outline dense no-caps").classes(
+                    f"{Theme.get_button_classes('outline', 'sm')} text-[{Theme.SECONDARY}]"
                 )
-                ui.button(
+                assign_hub_btn.props('test-tag=batch-assign-hub-button')
+                activate_btn = ui.button(
                     "Activate Selected",
                     icon="check_circle",
                     on_click=self._batch_activate_brands,
-                ).props("outline dense no-caps color=positive").classes(
-                    "text-xs bg-white px-3 rounded-lg"
+                ).props("outline dense no-caps").classes(
+                    f"{Theme.get_button_classes('outline', 'sm')} text-emerald-600"
                 )
+                activate_btn.props('test-tag=batch-activate-button')
 
             ui.label(f"Showing {total_visible} of {total_all} brands").classes(
-                "text-xs font-medium text-slate-500"
+                f"{Theme.TEXT_BODY_SM} font-medium text-[{Theme.TEXT_MUTED}]"
             )
 
     def _open_create_brand_dialog(self) -> None:
@@ -450,51 +559,60 @@ class CatalogManagementView:
         default_hub = hubs[0].hub_id if hubs else None
 
         dialog = ui.dialog()
-        with dialog, ui.card().classes("w-full max-w-lg p-0 rounded-xl overflow-hidden"):
-            ui.element("div").classes("w-full h-1.5 bg-orange-700")
+        with dialog, ui.card().classes(f"w-full max-w-lg p-0 rounded-xl overflow-hidden {Theme.CARD_BASE}"):
+            ui.element("div").classes(f"w-full h-1.5 bg-[{Theme.PRIMARY_LIGHT}]")
             with ui.row().classes(
-                "w-full px-6 py-4 bg-slate-50 border-b border-slate-200 items-center justify-between"
+                f"w-full px-6 py-4 bg-[{Theme.INPUT_BG}] border-b border-[{Theme.BORDER}] items-center justify-between"
             ):
                 with ui.row().classes("items-center gap-3"):
                     with ui.element("div").classes(
-                        "w-10 h-10 rounded-lg bg-orange-100 text-orange-800 "
+                        f"w-10 h-10 rounded-lg bg-[{Theme.SECONDARY}]/10 text-[{Theme.SECONDARY}] "
                         "flex items-center justify-center"
                     ):
                         ui.icon("storefront").classes("text-xl")
                     with ui.column().classes("gap-0"):
                         ui.label("Add New Virtual Brand").classes(
-                            "text-lg font-bold text-slate-900"
+                            f"{Theme.TEXT_H3} font-bold text-[{Theme.TEXT_PRIMARY}]"
                         )
                         ui.label("Cloud kitchen routing & platform distribution").classes(
-                            "text-xs text-slate-500"
+                            f"{Theme.TEXT_CAPTION} text-[{Theme.TEXT_MUTED}]"
                         )
-                ui.button(icon="close", on_click=dialog.close).props("flat round dense color=grey-7")
+                ui.button(icon="close", on_click=dialog.close).props("flat round dense").classes(
+                    f"text-[{Theme.TEXT_MUTED}] hover:text-[{Theme.TEXT_PRIMARY}]"
+                )
 
             with ui.column().classes("w-full p-6 gap-4"):
                 name_in = ui.input("Brand Name *", placeholder="e.g. Bếp Cô Ba").props(
                     "outlined dense"
                 ).classes("w-full")
+                name_in.props('test-tag=create-brand-name-input')
                 cuisine_in = ui.select(
                     options=self.CUISINE_PRESETS,
                     value=self.CUISINE_PRESETS[0],
                     label="Cuisine / Concept *",
                     with_input=True,
-                ).props("outlined dense").classes("w-full")
+                ).props("outlined dense").classes(f"w-full {Theme.get_input_classes('md')}")
+                cuisine_in.props('test-tag=create-brand-cuisine-select')
                 desc_in = ui.textarea(
                     "Brand Description",
                     placeholder="Signature menu concept and prep focus...",
-                ).props("outlined dense rows=2").classes("w-full")
+                ).props("outlined dense rows=2").classes(f"w-full {Theme.get_input_classes('md')}")
+                desc_in.props('test-tag=create-brand-description-input')
                 hub_in = ui.select(
                     options=hub_options,
                     value=default_hub,
                     label="Target Hub * (single-hub assignment)",
-                ).props("outlined dense").classes("w-full")
+                ).props("outlined dense").classes(f"w-full {Theme.get_input_classes('md')}")
+                hub_in.props('test-tag=create-brand-hub-select')
 
             with ui.row().classes(
-                "w-full px-6 py-3 bg-slate-50 border-t border-slate-200 justify-end gap-2"
+                f"w-full px-6 py-3 bg-[{Theme.INPUT_BG}] border-t border-[{Theme.BORDER}] justify-end gap-2"
             ):
-                ui.button("Cancel", on_click=dialog.close).props("flat no-caps color=grey-7")
-                ui.button(
+                cancel_create_btn = ui.button("Cancel", on_click=dialog.close).props("flat no-caps").classes(
+                    f"{Theme.get_button_classes('ghost', 'md')}"
+                )
+                cancel_create_btn.props('test-tag=cancel-create-brand-button')
+                create_brand_btn = ui.button(
                     "Create Brand",
                     icon="add_circle",
                     on_click=lambda: self._submit_create_brand(
@@ -504,38 +622,49 @@ class CatalogManagementView:
                         cuisine_in.value or "",
                         desc_in.value or "",
                     ),
-                ).props("unelevated no-caps color=deep-orange-9").classes("px-4")
+                ).props("unelevated no-caps").classes(
+                    f"{Theme.get_button_classes('primary', 'md')}"
+                )
+                create_brand_btn.props('test-tag=create-brand-button')
         dialog.open()
 
     def _open_edit_brand_dialog(self, brand) -> None:
         dialog = ui.dialog()
-        with dialog, ui.card().classes("w-full max-w-lg p-0 rounded-xl overflow-hidden"):
-            ui.element("div").classes("w-full h-1.5 bg-orange-700")
+        with dialog, ui.card().classes(f"w-full max-w-lg p-0 rounded-xl overflow-hidden {Theme.CARD_BASE}"):
+            ui.element("div").classes(f"w-full h-1.5 bg-[{Theme.PRIMARY_LIGHT}]")
             with ui.row().classes(
-                "w-full px-6 py-4 bg-slate-50 border-b border-slate-200 items-center justify-between"
+                f"w-full px-6 py-4 bg-[{Theme.INPUT_BG}] border-b border-[{Theme.BORDER}] items-center justify-between"
             ):
                 ui.label(f"Edit Virtual Brand — {brand.brand_id}").classes(
-                    "text-lg font-bold text-slate-900"
+                    f"{Theme.TEXT_H3} font-bold text-[{Theme.TEXT_PRIMARY}]"
                 )
-                ui.button(icon="close", on_click=dialog.close).props("flat round dense color=grey-7")
+                ui.button(icon="close", on_click=dialog.close).props("flat round dense").classes(
+                    f"text-[{Theme.TEXT_MUTED}] hover:text-[{Theme.TEXT_PRIMARY}]"
+                )
 
             with ui.column().classes("w-full p-6 gap-4"):
                 name_in = ui.input("Brand Name *", value=brand.brand_name).props(
                     "outlined dense"
                 ).classes("w-full")
+                name_in.props('test-tag=edit-brand-name-input')
                 cuisine_in = ui.input("Cuisine / Concept *", value=brand.cuisine_type).props(
                     "outlined dense"
                 ).classes("w-full")
+                cuisine_in.props('test-tag=edit-brand-cuisine-input')
                 desc_in = ui.textarea(
                     "Brand Description",
                     value=brand.brand_description or "",
-                ).props("outlined dense rows=2").classes("w-full")
+                ).props("outlined dense rows=2").classes(f"w-full {Theme.get_input_classes('md')}")
+                desc_in.props('test-tag=edit-brand-description-input')
 
             with ui.row().classes(
-                "w-full px-6 py-3 bg-slate-50 border-t border-slate-200 justify-end gap-2"
+                f"w-full px-6 py-3 bg-[{Theme.INPUT_BG}] border-t border-[{Theme.BORDER}] justify-end gap-2"
             ):
-                ui.button("Cancel", on_click=dialog.close).props("flat no-caps color=grey-7")
-                ui.button(
+                cancel_edit_btn = ui.button("Cancel", on_click=dialog.close).props("flat no-caps").classes(
+                    f"{Theme.get_button_classes('ghost', 'md')}"
+                )
+                cancel_edit_btn.props('test-tag=cancel-edit-brand-button')
+                save_edit_btn = ui.button(
                     "Save Changes",
                     icon="save",
                     on_click=lambda: self._submit_edit_brand(
@@ -545,25 +674,37 @@ class CatalogManagementView:
                         desc_in.value or "",
                         cuisine_in.value or "",
                     ),
-                ).props("unelevated no-caps color=deep-orange-9").classes("px-4")
+                ).props("unelevated no-caps").classes(
+                    f"{Theme.get_button_classes('primary', 'md')}"
+                )
+                save_edit_btn.props('test-tag=save-edit-brand-button')
         dialog.open()
 
     def _open_reassign_hub_dialog(self, brand) -> None:
         hub_options = {h.hub_id: f"{h.hub_id}: {h.name}" for h in self.controller.list_hubs()}
         dialog = ui.dialog()
-        with dialog, ui.card().classes("w-full max-w-md p-6 gap-4 rounded-xl"):
-            ui.label(f"Reassign Hub for {brand.brand_name}").classes("text-lg font-bold")
+        with dialog, ui.card().classes(f"w-full max-w-md p-6 gap-4 rounded-xl {Theme.CARD_BASE}"):
+            ui.label(f"Reassign Hub for {brand.brand_name}").classes(
+                f"{Theme.TEXT_H3} font-bold text-[{Theme.TEXT_PRIMARY}]"
+            )
             hub_in = ui.select(
                 options=hub_options,
                 value=brand.assigned_hub_id,
                 label="Target Cloud Kitchen Hub",
-            ).props("outlined dense").classes("w-full")
+            ).props("outlined dense").classes(f"w-full {Theme.get_input_classes('md')}")
+            hub_in.props('test-tag=reassign-hub-select')
             with ui.row().classes("w-full justify-end gap-2"):
-                ui.button("Cancel", on_click=dialog.close).props("flat no-caps color=grey-7")
-                ui.button(
+                cancel_reassign_btn = ui.button("Cancel", on_click=dialog.close).props("flat no-caps").classes(
+                    f"{Theme.get_button_classes('ghost', 'md')}"
+                )
+                cancel_reassign_btn.props('test-tag=cancel-reassign-hub-button')
+                reassign_hub_btn = ui.button(
                     "Reassign Hub",
                     on_click=lambda: self._submit_reassign_hub(dialog, brand.brand_id, hub_in.value),
-                ).props("unelevated no-caps color=light-blue-9")
+                ).props("unelevated no-caps").classes(
+                    f"{Theme.get_button_classes('secondary', 'md')}"
+                )
+                reassign_hub_btn.props('test-tag=reassign-hub-button')
         dialog.open()
 
     def _open_batch_reassign_dialog(self) -> None:
@@ -573,21 +714,28 @@ class CatalogManagementView:
         hub_options = {h.hub_id: f"{h.hub_id}: {h.name}" for h in self.controller.list_hubs()}
         default_hub = next(iter(hub_options), None)
         dialog = ui.dialog()
-        with dialog, ui.card().classes("w-full max-w-md p-6 gap-4 rounded-xl"):
+        with dialog, ui.card().classes(f"w-full max-w-md p-6 gap-4 rounded-xl {Theme.CARD_BASE}"):
             ui.label(
                 f"Assign {len(self._selected_brand_ids)} Selected Brand(s) to Hub"
-            ).classes("text-lg font-bold")
+            ).classes(f"{Theme.TEXT_H3} font-bold text-[{Theme.TEXT_PRIMARY}]")
             hub_in = ui.select(
                 options=hub_options,
                 value=default_hub,
                 label="Target Cloud Kitchen Hub",
-            ).props("outlined dense").classes("w-full")
+            ).props("outlined dense").classes(f"w-full {Theme.get_input_classes('md')}")
+            hub_in.props('test-tag=batch-reassign-hub-select')
             with ui.row().classes("w-full justify-end gap-2"):
-                ui.button("Cancel", on_click=dialog.close).props("flat no-caps color=grey-7")
-                ui.button(
+                cancel_batch_reassign_btn = ui.button("Cancel", on_click=dialog.close).props("flat no-caps").classes(
+                    f"{Theme.get_button_classes('ghost', 'md')}"
+                )
+                cancel_batch_reassign_btn.props('test-tag=cancel-batch-reassign-button')
+                apply_batch_reassign_btn = ui.button(
                     "Apply Reassignment",
                     on_click=lambda: self._batch_reassign_hub(dialog, hub_in.value),
-                ).props("unelevated no-caps color=light-blue-9")
+                ).props("unelevated no-caps").classes(
+                    f"{Theme.get_button_classes('secondary', 'md')}"
+                )
+                apply_batch_reassign_btn.props('test-tag=apply-batch-reassign-button')
         dialog.open()
 
     def _open_export_summary(self) -> None:

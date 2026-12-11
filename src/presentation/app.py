@@ -5,6 +5,37 @@ from nicegui import ui, app
 
 from src.presentation.access_control_policy import AccessControlPolicy
 from src.presentation.components.layout import Layout
+from src.presentation.components.theme import Theme
+
+# Global Figma theme (figma/assets/common.css): Quasar palette + page background/font tokens
+app.colors(
+    primary=Theme.PRIMARY,
+    secondary=Theme.INFO,
+    positive=Theme.SUCCESS,
+    negative=Theme.DANGER,
+    warning=Theme.WARNING,
+    info=Theme.INFO,
+)
+ui.add_css(
+    f'''
+    body {{ background: {Theme.BACKGROUND}; color: {Theme.TEXT_PRIMARY}; font-family: {Theme.FONT_SANS}; overflow-x: hidden; }}
+    @media (max-width: 767px) {{ .sb-desktop-nav {{ display: none !important; }} }}
+    @media (min-width: 768px) {{ .sb-mobile-nav {{ display: none !important; }} }}
+    @media (max-width: 1023px) {{ .sb-desktop-lg {{ display: none !important; }} }}
+    @media (min-width: 1024px) {{ .sb-mobile-lg {{ display: none !important; }} }}
+    ''',
+    shared=True,
+)
+ui.add_head_html(
+    '''<script>
+    window.addEventListener('error', function(e) {
+        if (e.message && e.message.indexOf('ResizeObserver loop') !== -1) {
+            e.stopImmediatePropagation();
+        }
+    });
+    </script>''',
+    shared=True,
+)
 from src.presentation.components.ui_components import Alert
 from src.presentation.pages.access_denied_page import AccessDeniedPage
 from src.presentation.pages.home_page import HomePage
@@ -19,7 +50,7 @@ from src.presentation.pages.reporting_page import ReportingPage
 from src.presentation.rbac_enums import AccessDecision, UserRole
 from src.presentation.role_auth_manager import RoleAuthManager
 from src.presentation.session_manager import SessionManager
-from src.presentation.user_session import UserSession
+from src.presentation.bootstrap import DemoMaps, DemoPaymentGateway, DemoOTP, seed_data  # noqa: F401
 
 from src.controllers.address_dto import AddressDTO
 from src.controllers.cart_item_dto import CartItemDTO
@@ -57,138 +88,7 @@ from src.data_access.repositories.voucher_repository import InMemoryVoucherRepos
 from decimal import Decimal
 
 
-# Demo adapters
-class DemoMaps:
-    def calculate_distance_km(self, lat1, lon1, lat2, lon2):
-        return 4.5
-
-
-class DemoPaymentGateway:
-    def authorize(self, method, amount, token):
-        return {"success": True, "reference": "TXN-DEMO-123"}
-
-
-class DemoOTP:
-    def send_otp(self, contact, channel):
-        print(f"[DEMO] OTP sent to {contact} via {channel}: 123456")
-        return "123456"
-
-    def validate_otp(self, contact, code, expected):
-        return code == expected
-
-
-def seed_data() -> RepositoryBundle:
-    """Seed initial data."""
-    customer_repo = InMemoryCustomerRepository()
-    hub_repo = InMemoryHubRepository()
-    menu_repo = InMemoryMenuRepository()
-    order_repo = InMemoryOrderRepository()
-    voucher_repo = InMemoryVoucherRepository()
-
-    # Hub
-    hub = Hub("HUB-001", "District 1 Hub", "District 1", 10.7769, 106.7009, capacity=30)
-    hub_repo.save(hub)
-
-    # Menu items mapping
-    menu_repo.item_to_hub = {
-        "MI-001": "HUB-001",
-        "MI-002": "HUB-001",
-    }
-
-    # Voucher
-    voucher = Voucher(
-        code="SAIGON20",
-        discount_type="PERCENTAGE",
-        discount_value=Decimal("20"),
-        applicable_brand_ids={"BR-001"},
-        min_spend=Decimal("100000"),
-        max_usage=100,
-    )
-    voucher_repo.save(voucher)
-
-    bundle = RepositoryBundle(
-        customers=customer_repo,
-        hubs=hub_repo,
-        menu_items=menu_repo,
-        orders=order_repo,
-        vouchers=voucher_repo,
-    )
-    # Seed a ready-to-use demo customer for quick login & checkout demo
-    demo_customer = LocalCustomer(
-        customer_id="CUST-DEMO-01",
-        full_name="Nguyen Van A",
-        phone_number="0901234567",
-        password_hash="demo123",
-        account_state=AccountState.ACTIVE,
-    )
-    demo_addr = CustomerAddress(
-        street="123 Le Loi",
-        district="District 1",
-        location_type=AddressType.HOME,
-        is_default=True,
-        delivery_note="Call at guard gate",
-    )
-    demo_customer.add_address(demo_addr)
-    bundle.customers.save_address(demo_customer, demo_addr)
-
-    bundle.deliveries.save_shipper(
-        Shipper("SHP-001", "Le Minh Tuan", "0909888777", "59X3-123.45", 10.7780, 106.7015)
-    )
-    bundle.hubs.save(Hub("HUB-002", "District 7 South Hub", "District 7", 10.7340, 106.7218, capacity=25))
-    bundle.brands.save(
-        VirtualBrand(
-            brand_id="BR-001",
-            brand_name="Phở Chợ Lớn",
-            assigned_hub_id="HUB-001",
-            cuisine_type="Traditional Vietnamese Pho",
-            brand_description="Broth-focused / Slow-simmered noodle bowls",
-        )
-    )
-    bundle.brands.save(
-        VirtualBrand(
-            brand_id="BR-002",
-            brand_name="Bánh Mì Giòn Saigon",
-            assigned_hub_id="HUB-001",
-            cuisine_type="Street Food & Sandwiches",
-            brand_description="Charcoal-grilled pork and classic Saigon banh mi",
-        )
-    )
-    bundle.items.save(
-        MenuItem(
-            item_id="MI-001",
-            brand_id="BR-001",
-            item_name="Phở Bò Đặc Biệt",
-            item_description="Special beef noodle soup with brisket and rare steak",
-            station_type=StationType.BROTH,
-            item_base_price=Decimal("75000"),
-        )
-    )
-    bundle.items.save(
-        MenuItem(
-            item_id="MI-002",
-            brand_id="BR-002",
-            item_name="Bánh Mì Thịt Nướng",
-            item_description="Crispy baguette with lemongrass charcoal-grilled pork",
-            station_type=StationType.GRILL,
-            item_base_price=Decimal("45000"),
-        )
-    )
-    bundle.items.save(
-        MenuItem(
-            item_id="MI-003",
-            brand_id="BR-001",
-            item_name="Phở Gà Ta",
-            item_description="Free-range chicken pho with ginger fish sauce",
-            station_type=StationType.BROTH,
-            item_base_price=Decimal("68000"),
-            is_available=False,
-            item_state=MenuItemState.OUT_OF_STOCK,
-        )
-    )
-    return bundle
-
-
-# Initialize services
+# Initialize services (seed_data is imported from src.presentation.bootstrap)
 repos = seed_data()
 customer_service = CustomerService(
     customer_repository=repos.customers,
@@ -374,7 +274,7 @@ def menu_page():
 
     with layout.content_container:
         with ui.column().classes('w-full max-w-4xl mx-auto gap-6'):
-            ui.label('SaigonBite Live Menu').classes('text-h4 text-center mb-2')
+            ui.label('SaigonBite Live Menu').classes('text-h4 font-bold w-full text-center mb-2')
             if not can_order and session is not None:
                 Alert.info(
                     f'Viewing live menu in {session.role.label} read-only mode. Sign in as a Customer to place orders.',
@@ -415,14 +315,16 @@ def menu_page():
                             with ui.row().classes('items-center gap-2'):
                                 ui.label(status_txt).classes(f'text-sm font-medium {status_cls}')
                                 if can_order:
-                                    qty_label = ui.label(str(_qty(item.item_id))).classes('w-6 text-center')
+                                    qty_label = ui.label(str(_qty(item.item_id))).classes('w-6 text-center font-medium')
                                     minus = ui.button(icon='remove', on_click=lambda i=item, q=qty_label: _change(i, -1, q))
                                     plus = ui.button(icon='add', on_click=lambda i=item, q=qty_label: _change(i, 1, q))
-                                    minus.props('flat round dense')
-                                    plus.props('flat round dense')
+                                    minus.props(f'flat round dense aria-label="Decrease quantity of {item.item_name}"')
+                                    plus.props(f'flat round dense aria-label="Increase quantity of {item.item_name}"')
                                     if not item.is_available:
                                         minus.set_enabled(False)
                                         plus.set_enabled(False)
+                                        minus.classes('opacity-30 cursor-not-allowed')
+                                        plus.classes('opacity-30 cursor-not-allowed')
 
 
 @ui.page('/profile')
@@ -449,8 +351,9 @@ def profile_page():
     elif session.role is UserRole.SHIPPER:
         rows.append(('Shipper ID', session.shipper_id or 'SHP-001'))
 
-    permitted = ', '.join(access_policy.allowed_routes_for(session.role))
-    rows.append(('Authorized Routes', permitted))
+    if session.role is not UserRole.CUSTOMER:
+        permitted = ', '.join(access_policy.allowed_routes_for(session.role))
+        rows.append(('Authorized Routes', permitted))
 
     with layout.content_container:
         with ui.column().classes('w-full max-w-3xl mx-auto gap-4'):
@@ -617,8 +520,8 @@ def track_page(order_id: str):
 if __name__ in {"__main__", "__mp_main__"}:
     ui.run(
         title='SaigonBite',
-        port=8080,
-        host='0.0.0.0',
+        port=8093,
+        host='127.0.0.1',
         show=False,
         storage_secret='saigonbite-rbac-session-secret',
     )

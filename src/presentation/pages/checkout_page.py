@@ -91,8 +91,10 @@ class CheckoutPage(BasePage):
 
     def _build_order_summary(self) -> None:
         """Build order summary at top."""
-        with ui.row().classes('w-full gap-4 items-center'):
-            ui.label(f'{len(self._cart)} items').classes('text-h6 text-primary')
+        with ui.row().classes('w-full gap-4 items-center flex-wrap'):
+            item_count = len(self._cart)
+            item_word = 'item' if item_count == 1 else 'items'
+            ui.label(f'{item_count} {item_word}').classes('text-h6 text-primary')
             food_subtotal = sum(item.unit_price * item.quantity for item in self._cart)
             ui.label(f'Food: {food_subtotal:,.0f} VND').classes('text-body1 text-gray-600')
             ui.space()
@@ -118,26 +120,15 @@ class CheckoutPage(BasePage):
             self._address_radio.on('update:model-value', lambda e: setattr(self, '_selected_address_id', e.value))
             self._selected_address_id = addresses[0].address_id
 
-            # Address preview
-            with ui.column().classes('w-full gap-2 mt-4'):
-                for addr in addresses:
-                    with ui.row().classes('w-full items-center p-3 bg-gray-50 rounded-lg gap-3'):
-                        ui.icon('location_on').classes('text-primary')
-                        with ui.column():
-                            ui.label(f'{addr.street}, {addr.district}').classes('font-medium')
-                            ui.label(f'{addr.location_type.value} • {"Default" if addr.is_default else ""}').classes('text-sm text-gray-500')
-                        if addr.is_default:
-                            ui.badge('DEFAULT', color='primary')
-
     def _build_pricing_step(self) -> None:
         """Build pricing step."""
         with Card('Pricing Summary', 'Review your order details'):
             self._pricing_container = ui.column().classes('w-full gap-3')
             
             # Voucher section
-            with ui.row().classes('w-full gap-2'):
-                self._voucher_input = ui.input('Voucher Code', placeholder='Enter voucher code').classes('flex-1')
-                ui.button('Apply', on_click=self._apply_voucher).classes('bg-secondary text-white')
+            with ui.row().classes('w-full gap-2 items-center'):
+                self._voucher_input = ui.input('Voucher Code', placeholder='Enter voucher code').props('outlined dense').classes('flex-1')
+                ui.button('Apply', on_click=self._apply_voucher).classes('bg-secondary text-white h-10')
 
     def _build_payment_step(self) -> None:
         """Build payment selection step."""
@@ -193,13 +184,13 @@ class CheckoutPage(BasePage):
                 self._customer, self._selected_address_id, self._cart
             )
             self._payment_methods = self._checkout.payment_methods
-            self._spinner.hide()
             self._render_pricing()
             self._stepper.next_step()
             self._update_nav_buttons()
-        except ValueError as e:
-            self._spinner.hide()
+        except Exception as e:
             self.show_error(str(e))
+        finally:
+            self._spinner.hide()
 
     def _render_pricing(self) -> None:
         """Render pricing breakdown."""
@@ -253,19 +244,23 @@ class CheckoutPage(BasePage):
         self._spinner.show('Applying voucher...')
         try:
             discount = self.controller.apply_voucher(self._checkout.order, code)
-            self._spinner.hide()
             self.show_success(f'Discount applied: {discount:,.0f} VND')
             self._render_pricing()
-        except ValueError as e:
-            self._spinner.hide()
+        except Exception as e:
             self.show_error(str(e))
+        finally:
+            self._spinner.hide()
 
     def _show_payment(self) -> None:
         """Show payment selection."""
+        payment_labels = {
+            PaymentMethod.COD: 'Cash on Delivery (COD)',
+            PaymentMethod.DOMESTIC_GATEWAY: 'Domestic Card / Bank (VNPay / Napas)',
+        }
         self._payment_radio_container.clear()
         with self._payment_radio_container:
             self._payment_radio = ui.radio(
-                options={m.value: m.value for m in self._payment_methods},
+                options={m.value: payment_labels.get(m, m.value.replace('_', ' ').title()) for m in self._payment_methods},
                 value=self._payment_methods[0].value
             ).classes('w-full')
             self._payment_radio.on('update:model-value', self._on_payment_change)
@@ -294,15 +289,15 @@ class CheckoutPage(BasePage):
         self._spinner.show('Placing order...')
         try:
             order = self.controller.submit_order(self._checkout.order, self._selected_payment_method, token)
-            self._spinner.hide()
             if self._on_order_placed:
                 self._on_order_placed(order)
             self._render_confirmation(order)
             self._stepper.next_step()
             self._update_nav_buttons()
-        except ValueError as e:
-            self._spinner.hide()
+        except Exception as e:
             self.show_error(str(e))
+        finally:
+            self._spinner.hide()
 
     def _render_confirmation(self, order: Order) -> None:
         """Render order confirmation."""

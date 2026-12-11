@@ -1,13 +1,14 @@
 """NiceGUI Brand Detail & Menu Item Management view for UC #14 (author: 524H0006)."""
 from __future__ import annotations
 
-from typing import Callable
+from collections.abc import Callable
 
 from nicegui import ui
 
 from ..controllers.menu_catalog_controller import MenuCatalogController
 from ..controllers.menu_item_dto import MenuItemDTO
 from ..domain.entities.catalog_enums import MenuItemState, StationType
+from .components import Theme
 
 
 class BrandDetailView:
@@ -56,11 +57,12 @@ class BrandDetailView:
 
         with self._root_container:
             with ui.row().classes("w-full items-center justify-between"):
-                ui.button(
+                back_btn = ui.button(
                     "Back to Virtual Brands",
                     icon="arrow_back",
                     on_click=self._go_back,
                 ).props("flat no-caps color=grey-8").classes("font-semibold")
+                back_btn.props('test-tag=back-to-brands-button')
 
             try:
                 brand = self.controller.get_brand(self.brand_id)
@@ -68,7 +70,7 @@ class BrandDetailView:
                 with ui.card().classes("w-full p-8 items-center text-center gap-3"):
                     ui.icon("error_outline").classes("text-4xl text-red-500")
                     ui.label(f"Virtual brand '{self.brand_id}' was not found.").classes(
-                        "text-lg font-bold text-slate-800"
+                        "text-lg font-bold text-[#111C2D]"
                     )
                     ui.button(
                         "Return to Brand Directory",
@@ -87,21 +89,21 @@ class BrandDetailView:
 
             # Brand Detail Header Card
             with ui.column().classes(
-                "w-full bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden"
+                "w-full bg-white rounded-xl border border-[#D8E3FB] shadow-sm overflow-hidden"
             ):
-                ui.element("div").classes("w-full h-1.5 bg-orange-700")
+                ui.element("div").classes("w-full h-1.5 bg-[#CC4900]")
                 with ui.row().classes(
                     "w-full px-6 py-5 items-start justify-between gap-4 flex-wrap"
                 ):
                     with ui.row().classes("items-start gap-4"):
                         ui.label(code).classes(
-                            "px-3 py-2 rounded-lg bg-slate-100 border border-slate-200 "
-                            "text-slate-900 font-mono text-base font-extrabold tracking-wider"
+                            f"px-3 py-2 rounded-lg bg-[{Theme.INPUT_BG}] border border-[{Theme.BORDER}] "
+                            f"text-[{Theme.TEXT_PRIMARY}] font-mono text-base font-extrabold tracking-wider"
                         )
                         with ui.column().classes("gap-1"):
                             with ui.row().classes("items-center gap-2 flex-wrap"):
                                 ui.label(brand.brand_name).classes(
-                                    "text-2xl font-extrabold text-slate-900 tracking-tight"
+                                    f"text-2xl font-extrabold text-[{Theme.TEXT_PRIMARY}] tracking-tight"
                                 )
                                 if not brand.is_archived:
                                     ui.label("ACTIVE").classes(
@@ -110,53 +112,59 @@ class BrandDetailView:
                                     )
                                 else:
                                     ui.label("INACTIVE").classes(
-                                        "px-2.5 py-0.5 rounded-full bg-slate-100 border "
-                                        "border-slate-300 text-slate-600 text-xs font-bold"
+                                        f"px-2.5 py-0.5 rounded-full bg-[{Theme.INPUT_BG}] border "
+                                        f"border-[{Theme.BORDER}] text-[{Theme.TEXT_PRIMARY}]/70 text-xs font-bold"
                                     )
                             ui.label(
                                 f"{brand.cuisine_type} • ID: {brand.brand_id}"
-                            ).classes("text-xs font-mono text-slate-500")
+                            ).classes(f"text-xs font-mono text-[{Theme.TEXT_PRIMARY}]/70")
                             if brand.brand_description:
                                 ui.label(brand.brand_description).classes(
-                                    "text-sm text-slate-600 mt-0.5"
+                                    f"text-sm text-[{Theme.TEXT_PRIMARY}]/70 mt-0.5"
                                 )
-                            with ui.row().classes("items-center gap-1.5 mt-1"):
-                                with ui.row().classes(
-                                    "items-center gap-1 px-2.5 py-0.5 rounded-full bg-sky-50 "
-                                    "border border-sky-200 text-sky-800 text-xs font-semibold"
+                            with ui.row().classes("items-center gap-1.5 mt-1"), \
+                                 ui.row().classes(
+                                    f"items-center gap-1 px-2.5 py-0.5 rounded-full bg-[{Theme.BG_SECONDARY_LIGHT}]/40 "
+                                    f"border border-[{Theme.SECONDARY}]/20 text-[{Theme.SECONDARY}] text-xs font-semibold"
                                 ):
                                     ui.icon("location_on").classes("text-xs")
                                     ui.label(hub_label)
 
                     with ui.row().classes("items-center gap-2 flex-wrap"):
-                        ui.button(
+                        edit_brand_btn = ui.button(
                             "Edit Brand",
                             icon="edit",
                             on_click=lambda b=brand: self._open_edit_brand_dialog(b),
-                        ).props("outline no-caps color=grey-8").classes("rounded-lg font-semibold")
-                        ui.button(
+                        ).props("outline no-caps color=grey-8").classes(
+                            "rounded-lg font-semibold border-[#D8E3FB]"
+                        )
+                        edit_brand_btn.props('test-tag=edit-brand-button')
+                        reassign_hub_btn = ui.button(
                             "Reassign Hub",
                             icon="hub",
                             on_click=lambda b=brand: self._open_reassign_hub_dialog(b),
                         ).props("outline no-caps color=light-blue-9").classes(
-                            "rounded-lg font-semibold"
+                            "rounded-lg font-semibold border-[#006398]"
                         )
+                        reassign_hub_btn.props('test-tag=reassign-hub-button')
                         if not brand.is_archived:
-                            ui.button(
+                            archive_brand_btn = ui.button(
                                 "Archive Brand",
                                 icon="archive",
                                 on_click=self._deactivate_brand,
                             ).props("outline no-caps color=negative").classes(
                                 "rounded-lg font-semibold"
                             )
+                            archive_brand_btn.props('test-tag=archive-brand-button')
                         else:
-                            ui.button(
+                            restore_brand_btn = ui.button(
                                 "Restore Brand",
                                 icon="unarchive",
                                 on_click=self._activate_brand,
                             ).props("unelevated no-caps color=positive").classes(
                                 "rounded-lg font-semibold"
                             )
+                            restore_brand_btn.props('test-tag=restore-brand-button')
 
             # Brand Menu KPI Summary Row
             all_brand_items = self.controller.list_menu_items(
@@ -174,35 +182,36 @@ class BrandDetailView:
             with ui.element("div").classes(
                 "w-full grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 items-stretch"
             ):
-                self._stat_card("ACTIVE SKUs", str(active_total), "bg-orange-600", "text-slate-900")
+                self._stat_card("ACTIVE SKUs", str(active_total), f"bg-[{Theme.PRIMARY_LIGHT}]", f"text-[{Theme.TEXT_PRIMARY}]")
                 self._stat_card(
                     "AVAILABLE (IN STOCK)",
                     str(available_count),
-                    "bg-emerald-600",
-                    "text-emerald-700",
+                    f"bg-[{Theme.SUCCESS_DARK}]",
+                    f"text-[{Theme.SUCCESS_DARK}]",
                 )
                 self._stat_card(
                     "OUT OF STOCK",
                     str(stockout_count),
-                    "bg-red-600",
-                    "text-red-600" if stockout_count else "text-slate-900",
+                    f"bg-[{Theme.PRIMARY_LIGHT}]",
+                    "text-red-600" if stockout_count else f"text-[{Theme.TEXT_PRIMARY}]",
                 )
-                self._stat_card("ARCHIVED SKUs", str(archived_count), "bg-slate-400", "text-slate-600")
+                self._stat_card("ARCHIVED SKUs", str(archived_count), f"bg-[{Theme.SECONDARY}]", f"text-[{Theme.SECONDARY}]")
 
-            # Menu Catalog Toolbar
+            # Menu Catalog Toolbar - Mobile First
             with ui.row().classes(
-                "w-full bg-slate-100/80 border border-slate-200 p-3 rounded-xl "
-                "items-center justify-between gap-3 flex-wrap"
+                f"w-full bg-[{Theme.INPUT_BG}]/60 border border-[{Theme.BORDER}] p-3 rounded-xl "
+                "items-center justify-between gap-3 flex-wrap lg:flex-nowrap"
             ):
-                with ui.row().classes("items-center gap-3 flex-wrap flex-1"):
-                    ui.input(
+                with ui.row().classes("items-center gap-3 flex-wrap lg:flex-nowrap flex-1"):
+                    search_input = ui.input(
                         placeholder="Search menu items by dish name or description...",
                         value=self._search_query,
                         on_change=self._on_search_change,
                     ).props("outlined dense clearable bg-color=white").classes(
-                        "flex-1 min-w-[220px]"
+                        "flex-1 min-w-[200px]"
                     )
-                    ui.select(
+                    search_input.props('test-tag=search-menu-items-input')
+                    station_select = ui.select(
                         options={
                             "ALL": "Station: All",
                             StationType.BROTH.value: "BROTH",
@@ -211,9 +220,9 @@ class BrandDetailView:
                         },
                         value=self._station_filter,
                         on_change=self._on_station_filter_change,
-                    ).props("outlined dense bg-color=white").classes("w-40")
-
-                    ui.select(
+                    ).props("outlined dense bg-color=white").classes("w-full sm:w-36")
+                    station_select.props('test-tag=station-filter-select')
+                    state_select = ui.select(
                         options={
                             "ALL": "State: All",
                             MenuItemState.AVAILABLE.value: "AVAILABLE",
@@ -222,31 +231,33 @@ class BrandDetailView:
                         },
                         value=self._item_state_filter,
                         on_change=self._on_item_state_filter_change,
-                    ).props("outlined dense bg-color=white").classes("w-48")
+                    ).props("outlined dense bg-color=white").classes("w-full sm:w-40")
+                    state_select.props('test-tag=item-state-filter-select')
 
                 add_btn = ui.button(
                     "Add Menu Item",
                     icon="add",
                     on_click=lambda b=brand: self._open_create_item_dialog(b),
                 ).props("unelevated no-caps color=deep-orange-9").classes(
-                    "rounded-lg font-semibold px-4"
-                )
+                    "bg-[#CC4900] text-white rounded-lg font-semibold px-4 h-12"
+                ).props('no-caps')
+                add_btn.props('test-tag=add-menu-item-button')
                 if brand.is_archived:
                     add_btn.disable()
 
             self._items_container = ui.column().classes(
-                "w-full bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden"
+                "w-full bg-white rounded-xl border border-[#D8E3FB] shadow-sm overflow-hidden"
             )
             self._render_items_table(brand)
 
     def _stat_card(self, title: str, value: str, strip_cls: str, val_cls: str) -> None:
         with ui.column().classes(
-            "bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden gap-0"
+            f"bg-white border border-[{Theme.BORDER}] rounded-xl shadow-sm overflow-hidden gap-0"
         ):
             ui.element("div").classes(f"w-full h-1 {strip_cls}")
             with ui.column().classes("p-4 gap-1"):
                 ui.label(title).classes(
-                    "text-xs font-bold tracking-wider text-slate-500"
+                    f"text-xs font-bold tracking-wider text-[{Theme.TEXT_PRIMARY}]/70"
                 )
                 ui.label(value).classes(f"text-2xl font-extrabold {val_cls}")
 
@@ -275,9 +286,10 @@ class BrandDetailView:
             ]
 
         with self._items_container:
+            # Table header - hidden on mobile, shown on desktop
             with ui.row().classes(
-                "w-full bg-slate-100 border-b border-slate-200 px-5 py-3 text-xs "
-                "font-bold uppercase tracking-wider text-slate-600"
+                f"w-full bg-[{Theme.BG_SECONDARY_LIGHT}] border-b border-[{Theme.BORDER}] px-5 py-3 text-xs "
+                f"font-bold uppercase tracking-wider text-[{Theme.TEXT_PRIMARY}]/70 sb-desktop-lg flex"
             ):
                 ui.label("DISH & DESCRIPTION").classes("flex-1 min-w-[240px]")
                 ui.label("STATION").classes("w-28 text-center")
@@ -286,52 +298,117 @@ class BrandDetailView:
                 ui.label("ACTIONS").classes("w-20 text-right")
 
             if not items:
-                with ui.column().classes("w-full items-center py-10 text-slate-500 gap-2"):
-                    ui.icon("restaurant_menu").classes("text-4xl text-slate-300")
+                with ui.column().classes(f"w-full items-center py-10 text-[{Theme.TEXT_PRIMARY}]/70 gap-2"):
+                    ui.icon("restaurant_menu").classes(f"text-4xl text-[{Theme.BORDER}]")
                     ui.label("No menu items found for this virtual brand.")
                 return
 
             for item in items:
                 is_out_of_stock = item.item_state == MenuItemState.OUT_OF_STOCK
-                row_cls = "bg-red-50/30" if is_out_of_stock else "hover:bg-slate-50"
-                with ui.row().classes(
-                    f"w-full px-5 py-3.5 items-center border-b border-slate-100 {row_cls}"
-                ):
-                    with ui.column().classes("flex-1 min-w-[240px] gap-0"):
-                        ui.label(item.item_name).classes("text-sm font-bold text-slate-900")
-                        ui.label(item.item_description or "No description").classes(
-                            "text-xs text-slate-500"
-                        )
+                row_cls = "bg-red-50/30" if is_out_of_stock else f"hover:bg-[{Theme.INPUT_BG}]"
 
-                    with ui.row().classes("w-28 justify-center"):
-                        ui.label(item.station_type.value).classes(
-                            "px-2.5 py-0.5 rounded bg-sky-50 border border-sky-200 "
-                            "text-sky-800 text-xs font-mono font-bold"
-                        )
-
-                    ui.label(f"{item.item_base_price:,.0f} ₫").classes(
-                        "w-32 text-right font-mono text-sm font-semibold text-slate-900"
+                # Mobile: Card layout
+                with ui.column().classes(f"w-full border-b border-[{Theme.BORDER}] sb-mobile-lg"), \
+                     ui.column().classes("px-4 py-3 gap-2"), \
+                     ui.row().classes("w-full items-start justify-between gap-2"), \
+                     ui.column().classes("flex-1 min-w-0 gap-1"):
+                    ui.label(item.item_name).classes("text-sm font-bold text-[{Theme.TEXT_PRIMARY}]")
+                    ui.label(item.item_description or "No description").classes(
+                        f"text-xs text-[{Theme.TEXT_PRIMARY}]/70"
                     )
-
-                    with ui.row().classes("w-44 justify-center items-center"):
+                    with ui.row().classes("items-center gap-2"):
                         if item.is_archived:
                             ui.label("ARCHIVED").classes(
-                                "px-2.5 py-0.5 rounded-full bg-slate-200 text-slate-600 "
+                                f"px-2.5 py-0.5 rounded-full bg-[{Theme.INPUT_BG}] text-[{Theme.TEXT_PRIMARY}]/70 "
                                 "text-xs font-bold"
                             )
                         else:
-                            ui.switch(
+                            stock_switch = ui.switch(
                                 text="Out of Stock" if is_out_of_stock else "In Stock",
                                 value=not is_out_of_stock,
                                 on_change=lambda e, iid=item.item_id: self._toggle_stockout(
                                     iid, not bool(e.value)
                                 ),
                             ).props("dense color=positive")
-
-                    with ui.row().classes("w-20 justify-end items-center"):
+                            stock_switch.props(f'test-tag=stock-switch-{item.item_id}')
                         with ui.button(icon="more_vert").props(
                             "flat dense round size=sm color=grey-7"
-                        ):
+                        ) as menu_btn:
+                            menu_btn.props(f'test-tag=item-menu-{item.item_id}')
+                            with ui.menu().props("auto-close"):
+                                ui.menu_item(
+                                    "Edit Menu Item",
+                                    on_click=lambda it=item: self._open_edit_item_dialog(it),
+                                )
+                                ui.separator()
+                                if not item.is_archived:
+                                    ui.menu_item(
+                                        "Archive Menu Item",
+                                        on_click=lambda iid=item.item_id: self._deactivate_item(
+                                            iid
+                                        ),
+                                    ).classes("text-red-600")
+                                else:
+                                    ui.menu_item(
+                                        "Restore Menu Item",
+                                        on_click=lambda iid=item.item_id: self._activate_item(iid),
+                                    ).classes("text-emerald-700")
+
+                    with ui.row().classes("w-full gap-3 flex-wrap text-xs"):
+                        station_str = (
+                            item.station_type.value
+                            if hasattr(item.station_type, "value")
+                            else str(item.station_type)
+                        )
+                        ui.label(station_str).classes(
+                            f"px-2.5 py-0.5 rounded bg-[{Theme.BG_SECONDARY_LIGHT}]/40 border border-[{Theme.SECONDARY}]/20 "
+                            f"text-[{Theme.SECONDARY}] font-mono font-bold"
+                        )
+                        ui.label(f"{item.item_base_price:,.0f} ₫").classes(
+                            f"font-mono text-sm font-semibold text-[{Theme.TEXT_PRIMARY}]"
+                        )
+
+                # Desktop: Table row
+                with ui.row().classes(
+                    f"w-full px-5 py-3.5 items-center border-b border-[{Theme.BORDER}] {row_cls} sb-desktop-lg flex"
+                ):
+                    with ui.column().classes("flex-1 min-w-[240px] gap-0"):
+                        ui.label(item.item_name).classes(f"text-sm font-bold text-[{Theme.TEXT_PRIMARY}]")
+                        ui.label(item.item_description or "No description").classes(
+                            f"text-xs text-[{Theme.TEXT_PRIMARY}]/70"
+                        )
+
+                    with ui.row().classes("w-28 justify-center"):
+                        ui.label(station_str).classes(
+                            f"px-2.5 py-0.5 rounded bg-[{Theme.BG_SECONDARY_LIGHT}]/40 border border-[{Theme.SECONDARY}]/20 "
+                            f"text-[{Theme.SECONDARY}] text-xs font-mono font-bold"
+                        )
+
+                    ui.label(f"{item.item_base_price:,.0f} ₫").classes(
+                        f"w-32 text-right font-mono text-sm font-semibold text-[{Theme.TEXT_PRIMARY}]"
+                    )
+
+                    with ui.row().classes("w-44 justify-center items-center"):
+                        if item.is_archived:
+                            ui.label("ARCHIVED").classes(
+                                f"px-2.5 py-0.5 rounded-full bg-[{Theme.INPUT_BG}] text-[{Theme.TEXT_PRIMARY}]/70 "
+                                "text-xs font-bold"
+                            )
+                        else:
+                            stock_switch = ui.switch(
+                                text="Out of Stock" if is_out_of_stock else "In Stock",
+                                value=not is_out_of_stock,
+                                on_change=lambda e, iid=item.item_id: self._toggle_stockout(
+                                    iid, not bool(e.value)
+                                ),
+                            ).props("dense color=positive")
+                            stock_switch.props(f'test-tag=stock-switch-{item.item_id}')
+
+                    with ui.row().classes("w-20 justify-end items-center"), \
+                         ui.button(icon="more_vert").props(
+                            "flat dense round size=sm color=grey-7"
+                        ) as menu_btn:
+                            menu_btn.props(f'test-tag=item-menu-{item.item_id}')
                             with ui.menu().props("auto-close"):
                                 ui.menu_item(
                                     "Edit Menu Item",
@@ -354,32 +431,37 @@ class BrandDetailView:
     def _open_edit_brand_dialog(self, brand) -> None:
         dialog = ui.dialog()
         with dialog, ui.card().classes("w-full max-w-lg p-0 rounded-xl overflow-hidden"):
-            ui.element("div").classes("w-full h-1.5 bg-orange-700")
+            ui.element("div").classes("w-full h-1.5 bg-[#CC4900]")
             with ui.row().classes(
-                "w-full px-6 py-4 bg-slate-50 border-b border-slate-200 items-center justify-between"
+                "w-full px-6 py-4 bg-[#F0F3FF] border-b border-[#D8E3FB] items-center justify-between"
             ):
                 ui.label(f"Edit Virtual Brand — {brand.brand_id}").classes(
-                    "text-lg font-bold text-slate-900"
+                    "text-lg font-bold text-[#111C2D]"
                 )
-                ui.button(icon="close", on_click=dialog.close).props("flat round dense color=grey-7")
+                close_btn = ui.button(icon="close", on_click=dialog.close).props("flat round dense color=grey-7")
+                close_btn.props('test-tag=close-edit-brand-dialog-button')
 
             with ui.column().classes("w-full p-6 gap-4"):
                 name_in = ui.input("Brand Name *", value=brand.brand_name).props(
                     "outlined dense"
                 ).classes("w-full")
+                name_in.props('test-tag=edit-brand-name-input')
                 cuisine_in = ui.input("Cuisine / Concept *", value=brand.cuisine_type).props(
                     "outlined dense"
                 ).classes("w-full")
+                cuisine_in.props('test-tag=edit-brand-cuisine-input')
                 desc_in = ui.textarea(
                     "Brand Description",
                     value=brand.brand_description or "",
                 ).props("outlined dense rows=2").classes("w-full")
+                desc_in.props('test-tag=edit-brand-description-input')
 
             with ui.row().classes(
-                "w-full px-6 py-3 bg-slate-50 border-t border-slate-200 justify-end gap-2"
+                "w-full px-6 py-3 bg-[#F0F3FF] border-t border-[#D8E3FB] justify-end gap-2"
             ):
-                ui.button("Cancel", on_click=dialog.close).props("flat no-caps color=grey-7")
-                ui.button(
+                cancel_btn = ui.button("Cancel", on_click=dialog.close).props("flat no-caps color=grey-7")
+                cancel_btn.props('test-tag=cancel-edit-brand-button')
+                save_btn = ui.button(
                     "Save Changes",
                     icon="save",
                     on_click=lambda: self._submit_edit_brand(
@@ -388,63 +470,77 @@ class BrandDetailView:
                         desc_in.value or "",
                         cuisine_in.value or "",
                     ),
-                ).props("unelevated no-caps color=deep-orange-9").classes("px-4")
+                ).props("unelevated no-caps color=deep-orange-9").classes(
+                    "bg-[#CC4900] text-white px-4"
+                )
+                save_btn.props('test-tag=save-edit-brand-button')
         dialog.open()
 
     def _open_reassign_hub_dialog(self, brand) -> None:
         hub_options = {h.hub_id: f"{h.hub_id}: {h.name}" for h in self.controller.list_hubs()}
         dialog = ui.dialog()
         with dialog, ui.card().classes("w-full max-w-md p-6 gap-4 rounded-xl"):
-            ui.label(f"Reassign Hub for {brand.brand_name}").classes("text-lg font-bold")
+            ui.label(f"Reassign Hub for {brand.brand_name}").classes("text-lg font-bold text-[#111C2D]")
             hub_in = ui.select(
                 options=hub_options,
                 value=brand.assigned_hub_id,
                 label="Target Cloud Kitchen Hub",
             ).props("outlined dense").classes("w-full")
+            hub_in.props('test-tag=reassign-hub-select')
             with ui.row().classes("w-full justify-end gap-2"):
-                ui.button("Cancel", on_click=dialog.close).props("flat no-caps color=grey-7")
-                ui.button(
+                cancel_btn = ui.button("Cancel", on_click=dialog.close).props("flat no-caps color=grey-7")
+                cancel_btn.props('test-tag=cancel-reassign-hub-button')
+                reassign_btn = ui.button(
                     "Reassign Hub",
                     on_click=lambda: self._submit_reassign_hub(dialog, hub_in.value),
-                ).props("unelevated no-caps color=light-blue-9")
+                ).props("unelevated no-caps color=light-blue-9").classes(
+                    "bg-[#006398] text-white"
+                )
+                reassign_btn.props('test-tag=reassign-hub-button')
         dialog.open()
 
     def _open_create_item_dialog(self, brand) -> None:
         dialog = ui.dialog()
         with dialog, ui.card().classes("w-full max-w-lg p-0 rounded-xl overflow-hidden"):
-            ui.element("div").classes("w-full h-1.5 bg-orange-700")
+            ui.element("div").classes("w-full h-1.5 bg-[#CC4900]")
             with ui.row().classes(
-                "w-full px-6 py-4 bg-slate-50 border-b border-slate-200 items-center justify-between"
+                "w-full px-6 py-4 bg-[#F0F3FF] border-b border-[#D8E3FB] items-center justify-between"
             ):
-                ui.label("Add Menu Item").classes("text-lg font-bold")
-                ui.button(icon="close", on_click=dialog.close).props("flat round dense color=grey-7")
+                ui.label("Add Menu Item").classes("text-lg font-bold text-[#111C2D]")
+                close_btn = ui.button(icon="close", on_click=dialog.close).props("flat round dense color=grey-7")
+                close_btn.props('test-tag=close-create-item-dialog-button')
 
             with ui.column().classes("w-full p-6 gap-4"):
                 name_in = ui.input("Dish Name *", placeholder="e.g. Phở Bò Đặc Biệt").props(
                     "outlined dense"
                 ).classes("w-full")
+                name_in.props('test-tag=create-item-name-input')
                 desc_in = ui.textarea(
                     "Dish Description",
                     placeholder="Ingredients, broth profile, garnish...",
                 ).props("outlined dense rows=2").classes("w-full")
+                desc_in.props('test-tag=create-item-description-input')
                 with ui.row().classes("w-full gap-3"):
                     station_in = ui.select(
                         options=[s.value for s in StationType],
                         value=StationType.BROTH.value,
                         label="Kitchen Station *",
                     ).props("outlined dense").classes("flex-1")
+                    station_in.props('test-tag=create-item-station-select')
                     price_in = ui.number(
                         "Base Price (VND) *",
                         value=65000,
                         min=1000,
                         step=1000,
                     ).props("outlined dense").classes("flex-1")
+                    price_in.props('test-tag=create-item-price-input')
 
             with ui.row().classes(
-                "w-full px-6 py-3 bg-slate-50 border-t border-slate-200 justify-end gap-2"
+                "w-full px-6 py-3 bg-[#F0F3FF] border-t border-[#D8E3FB] justify-end gap-2"
             ):
-                ui.button("Cancel", on_click=dialog.close).props("flat no-caps color=grey-7")
-                ui.button(
+                cancel_btn = ui.button("Cancel", on_click=dialog.close).props("flat no-caps color=grey-7")
+                cancel_btn.props('test-tag=cancel-create-item-button')
+                create_btn = ui.button(
                     "Add Menu Item",
                     icon="add_circle",
                     on_click=lambda: self._submit_create_item(
@@ -454,45 +550,61 @@ class BrandDetailView:
                         station_in.value or StationType.BROTH.value,
                         price_in.value or 0,
                     ),
-                ).props("unelevated no-caps color=deep-orange-9").classes("px-4")
+                ).props("unelevated no-caps color=deep-orange-9").classes(
+                    "bg-[#CC4900] text-white px-4"
+                )
+                create_btn.props('test-tag=create-item-button')
         dialog.open()
 
     def _open_edit_item_dialog(self, item) -> None:
         dialog = ui.dialog()
         with dialog, ui.card().classes("w-full max-w-lg p-0 rounded-xl overflow-hidden"):
-            ui.element("div").classes("w-full h-1.5 bg-orange-700")
+            ui.element("div").classes("w-full h-1.5 bg-[#CC4900]")
             with ui.row().classes(
-                "w-full px-6 py-4 bg-slate-50 border-b border-slate-200 items-center justify-between"
+                "w-full px-6 py-4 bg-[#F0F3FF] border-b border-[#D8E3FB] items-center justify-between"
             ):
-                ui.label(f"Edit Menu Item — {item.item_id}").classes("text-lg font-bold")
-                ui.button(icon="close", on_click=dialog.close).props("flat round dense color=grey-7")
+                ui.label(f"Edit Menu Item — {item.item_id}").classes(
+                    "text-lg font-bold text-[#111C2D]"
+                )
+                close_btn = ui.button(icon="close", on_click=dialog.close).props("flat round dense color=grey-7")
+                close_btn.props('test-tag=close-edit-item-dialog-button')
 
             with ui.column().classes("w-full p-6 gap-4"):
                 name_in = ui.input("Dish Name *", value=item.item_name).props(
                     "outlined dense"
                 ).classes("w-full")
+                name_in.props('test-tag=edit-item-name-input')
                 desc_in = ui.textarea(
                     "Dish Description",
                     value=item.item_description,
                 ).props("outlined dense rows=2").classes("w-full")
+                desc_in.props('test-tag=edit-item-description-input')
                 with ui.row().classes("w-full gap-3"):
+                    current_station = (
+                        item.station_type.value
+                        if hasattr(item.station_type, "value")
+                        else str(item.station_type)
+                    )
                     station_in = ui.select(
                         options=[s.value for s in StationType],
-                        value=item.station_type.value,
+                        value=current_station,
                         label="Kitchen Station *",
                     ).props("outlined dense").classes("flex-1")
+                    station_in.props('test-tag=edit-item-station-select')
                     price_in = ui.number(
                         "Base Price (VND) *",
                         value=float(item.item_base_price),
                         min=1000,
                         step=1000,
                     ).props("outlined dense").classes("flex-1")
+                    price_in.props('test-tag=edit-item-price-input')
 
             with ui.row().classes(
-                "w-full px-6 py-3 bg-slate-50 border-t border-slate-200 justify-end gap-2"
+                "w-full px-6 py-3 bg-[#F0F3FF] border-t border-[#D8E3FB] justify-end gap-2"
             ):
-                ui.button("Cancel", on_click=dialog.close).props("flat no-caps color=grey-7")
-                ui.button(
+                cancel_btn = ui.button("Cancel", on_click=dialog.close).props("flat no-caps color=grey-7")
+                cancel_btn.props('test-tag=cancel-edit-item-button')
+                save_btn = ui.button(
                     "Save Changes",
                     icon="save",
                     on_click=lambda: self._submit_edit_item(
@@ -500,10 +612,13 @@ class BrandDetailView:
                         item.item_id,
                         name_in.value or "",
                         desc_in.value or "",
-                        station_in.value or item.station_type.value,
+                        station_in.value or current_station,
                         price_in.value or 0,
                     ),
-                ).props("unelevated no-caps color=deep-orange-9").classes("px-4")
+                ).props("unelevated no-caps color=deep-orange-9").classes(
+                    "bg-[#CC4900] text-white px-4"
+                )
+                save_btn.props('test-tag=save-edit-item-button')
         dialog.open()
 
     def _on_search_change(self, event) -> None:

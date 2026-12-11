@@ -1,31 +1,12 @@
-"""Runnable NiceGUI fulfillment demo wiring UC #3 -> UC #8 -> UC #10 (author: 524H0023)."""
+"""Thin shim — delegates to the unified SaigonBite app (src.presentation.app)."""
 from __future__ import annotations
 
-from decimal import Decimal
-
+import src.presentation.app  # noqa: F401 - registers all unified 6-UC NiceGUI routes
 from nicegui import ui
 
-from ..controllers.delivery_controller import ShipperDeliveryController
-from ..controllers.kitchen_controller import KitchenOrderController
-from ..data_access.repositories.customer_repository import InMemoryCustomerRepository
-from ..data_access.repositories.hub_repository import InMemoryHubRepository
-from ..data_access.repositories.menu_repository import InMemoryMenuRepository
-from ..data_access.repositories.order_repository import InMemoryOrderRepository
-from ..data_access.repositories.repository_bundle import RepositoryBundle
-from ..data_access.repositories.voucher_repository import InMemoryVoucherRepository
-from ..domain.entities.cart_item import CartItem
-from ..domain.entities.customer_address import CustomerAddress
-from ..domain.entities.customer_enums import AddressType
-from ..domain.entities.hub import Hub
-from ..domain.entities.order_aggregate import Order
-from ..domain.entities.order_enums import PaymentMethod, PaymentState
-from ..domain.entities.payment_transaction import PaymentTransaction
-from ..domain.entities.shipper import Shipper
-from ..domain.services.cash_ledger_service import CashLedgerService
-from ..domain.services.delivery_service import DeliveryDispatchService
-from ..domain.services.kitchen_service import KitchenFulfillmentService
-from .delivery_view import ShipperDeliveryView
-from .kitchen_view import KitchenDisplayView
+if __name__ in {"__main__", "__mp_main__"}:
+    ui.run(title="SaigonBite", port=8093, host="127.0.0.1", show=False,
+           storage_secret="saigonbite-rbac-session-secret")
 
 
 class FulfillmentApp:
@@ -91,7 +72,7 @@ class FulfillmentApp:
             with ui.tab_panel(shipper_tab):
                 ShipperDeliveryView(self.delivery_controller, shipper_id="SHP-001").build()
 
-        ui.run(title="SaigonBite Fulfillment Demo (524H0023)", reload=False)
+        ui.run(title="SaigonBite Fulfillment Demo (524H0023)", port=8091, host='127.0.0.1', reload=False)
 
 
 if __name__ == "__main__":
