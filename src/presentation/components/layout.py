@@ -132,52 +132,52 @@ class Layout:
         self._build_mobile_menu()
         
         # Header (must be top-level) - Mobile First: smaller height on mobile
-        with ui.header().classes(f'bg-white shadow-sm border-b border-gray-200 {Theme.HEADER_HEIGHT_MOBILE} md:{Theme.HEADER_HEIGHT}') as header:
-            with ui.row().classes(f'{Theme.CONTAINER} items-center justify-between h-full'):
+        with ui.header().classes(f'bg-white shadow-sm border-b border-gray-200 {Theme.HEADER_HEIGHT_MOBILE} md:{Theme.HEADER_HEIGHT} overflow-hidden') as header:
+            with ui.row(wrap=False).classes(f'{Theme.CONTAINER} items-center justify-between h-full no-wrap gap-2'):
                 # Logo/Brand
                 ui.button(
                     self.title,
                     on_click=lambda: self._navigate('/', None),
-                ).props('flat dense no-caps').classes('text-lg md:text-xl font-bold text-[#b84405] px-1')
+                ).props('flat dense no-caps').classes('text-lg md:text-xl font-bold text-[#b84405] px-1 shrink-0 whitespace-nowrap')
 
-                # Desktop Navigation (hidden on mobile via sb-desktop-nav)
-                with ui.row().classes('sb-desktop-nav flex gap-1 md:gap-4 items-center flex-nowrap') as nav_row:
+                # Desktop Navigation (collapses to mobile menu below 1024px via sb-desktop-lg)
+                with ui.row(wrap=False).classes('sb-desktop-lg flex gap-1 lg:gap-2 xl:gap-3 items-center flex-nowrap no-wrap shrink-0') as nav_row:
                     for label, route, handler in self._nav_items:
                         is_active = route == self._current_route
                         btn = ui.button(label, on_click=lambda r=route, h=handler: self._navigate(r, h))
                         btn.props('flat dense no-caps')
                         btn.classes(
-                            f'text-sm md:text-base font-medium transition-colors '
+                            f'text-sm font-medium transition-colors whitespace-nowrap shrink-0 '
                             f'{"text-[#A33900]" if is_active else "text-gray-600 hover:text-[#A33900]"}'
                         )
 
                     # User info / auth buttons (desktop)
-                    with ui.row().classes('gap-2 items-center') as self._auth_area:
+                    with ui.row(wrap=False).classes('gap-2 items-center flex-nowrap no-wrap shrink-0 ml-1') as self._auth_area:
                         self._header_role_badge = ui.badge('', color='primary').classes(
-                            'text-xs font-semibold px-2 py-0.5'
+                            'text-xs font-semibold px-2 py-0.5 whitespace-nowrap shrink-0'
                         )
                         self._header_role_badge.visible = False
 
                         self._header_user_label = ui.button('', on_click=lambda: self._navigate('/profile', None))
                         self._header_user_label.props('flat dense no-caps icon=account_circle')
-                        self._header_user_label.classes('text-sm text-[#A33900]')
+                        self._header_user_label.classes('text-xs xl:text-sm text-[#A33900] whitespace-nowrap shrink-0 max-w-[180px] truncate')
                         self._header_user_label.visible = False
 
                         self._login_btn = ui.button('Login', on_click=lambda: self._navigate('/login', None))
                         self._login_btn.props('flat dense no-caps')
-                        self._login_btn.classes('text-sm text-[#A33900]')
+                        self._login_btn.classes('text-sm text-[#A33900] whitespace-nowrap shrink-0')
 
                         self._register_btn = ui.button('Register', on_click=lambda: self._navigate('/register', None))
                         self._register_btn.props('outline dense no-caps')
-                        self._register_btn.classes('text-sm')
+                        self._register_btn.classes('text-sm whitespace-nowrap shrink-0')
 
                         self._logout_btn = ui.button('Logout', on_click=self._handle_logout, icon='logout')
                         self._logout_btn.props('flat dense no-caps color=negative')
-                        self._logout_btn.classes('text-sm')
+                        self._logout_btn.classes('text-sm whitespace-nowrap shrink-0')
                         self._logout_btn.visible = False
 
-                # Mobile menu button (hidden on desktop via sb-mobile-nav)
-                with ui.row().classes('sb-mobile-nav'):
+                # Mobile menu button (shown below 1024px via sb-mobile-lg)
+                with ui.row(wrap=False).classes('sb-mobile-lg shrink-0'):
                     ui.button(
                         icon='menu',
                         on_click=self._toggle_mobile_menu

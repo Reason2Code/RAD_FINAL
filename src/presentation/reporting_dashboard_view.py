@@ -355,56 +355,57 @@ class ReportingDashboardView:
                     with ui.element("thead"):
                         with ui.element("tr"):
                             for th_text in ["BATCH ID", "HUB LOCATION", "COURIER / PARTNER", "EXPECTED COD", "COLLECTED", "VARIANCE", "STATUS", "ACTIONS"]:
-                                align = "text-align: right;" if th_text in ["EXPECTED COD", "COLLECTED", "VARIANCE", "ACTIONS"] else ""
-                                ui.element("th").classes("").style(
+                                align = "text-align: right;" if th_text in ["EXPECTED COD", "COLLECTED", "VARIANCE", "ACTIONS"] else "text-align: left;"
+                                with ui.element("th").classes("").style(
                                     f"background: var(--bg-subtle); font-size: 11px; font-weight: 800; "
                                     f"color: var(--text-muted); text-transform: uppercase; "
                                     f"padding: 11px 12px; border-bottom: 1px solid var(--border-light); {align}"
-                                ).set_content(th_text)
+                                ):
+                                    ui.label(th_text)
 
                     with ui.element("tbody"):
                         if not archived_snapshots:
                             with ui.element("tr"):
-                                ui.element("td").classes("").style(
+                                with ui.element("td").props("colspan=8").style(
                                     f"padding: 12px; border-bottom: 1px solid var(--bg-muted); "
                                     f"font-size: 12.5px; text-align: center;"
-                                ).set_content("No locked snapshots yet. Click 'Run Daily Cutoff Audit' to archive one.")
-                                # Span all columns
-                                ui.element("td").style("display: none;").set_content("")
-                                ui.element("td").style("display: none;").set_content("")
-                                ui.element("td").style("display: none;").set_content("")
-                                ui.element("td").style("display: none;").set_content("")
-                                ui.element("td").style("display: none;").set_content("")
-                                ui.element("td").style("display: none;").set_content("")
+                                ):
+                                    ui.label("No locked snapshots yet. Click 'Run Daily Cutoff Audit' to archive one.")
                         else:
                             for snap in reversed(archived_snapshots):
                                 is_var = snap.status == ReconciliationStatus.VARIANCE_DETECTED
                                 with ui.element("tr"):
-                                    ui.element("td").classes("mono").style(
+                                    with ui.element("td").classes("mono").style(
                                         f"padding: 12px; border-bottom: 1px solid var(--bg-muted); "
                                         f"font-size: 12.5px; font-weight: 700; font-family: var(--font-mono);"
-                                    ).set_content(snap.snapshot_id[:16])
-                                    ui.element("td").style(
+                                    ):
+                                        ui.label(snap.snapshot_id[:16])
+                                    with ui.element("td").style(
                                         f"padding: 12px; border-bottom: 1px solid var(--bg-muted); "
                                         f"font-size: 12.5px; font-weight: 700;"
-                                    ).set_content(snap.hub_id or "ALL HUBS")
-                                    ui.element("td").style(
+                                    ):
+                                        ui.label(snap.hub_id or "ALL HUBS")
+                                    with ui.element("td").style(
                                         f"padding: 12px; border-bottom: 1px solid var(--bg-muted); "
                                         f"font-size: 12.5px;"
-                                    ).set_content("—")
-                                    ui.element("td").style(
+                                    ):
+                                        ui.label("—")
+                                    with ui.element("td").style(
                                         f"padding: 12px; border-bottom: 1px solid var(--bg-muted); "
                                         f"font-size: 12.5px; font-family: var(--font-mono); text-align: right;"
-                                    ).set_content(f"{snap.expected_cod_amount:,.0f} ₫")
-                                    ui.element("td").style(
+                                    ):
+                                        ui.label(f"{snap.expected_cod_amount:,.0f} ₫")
+                                    with ui.element("td").style(
                                         f"padding: 12px; border-bottom: 1px solid var(--bg-muted); "
                                         f"font-size: 12.5px; font-family: var(--font-mono); text-align: right;"
-                                    ).set_content(f"{snap.remitted_cash_amount:,.0f} ₫")
-                                    ui.element("td").style(
+                                    ):
+                                        ui.label(f"{snap.remitted_cash_amount:,.0f} ₫")
+                                    with ui.element("td").style(
                                         f"padding: 12px; border-bottom: 1px solid var(--bg-muted); "
                                         f"font-size: 12.5px; font-family: var(--font-mono); text-align: right; "
                                         f"font-weight: bold; color: {'var(--danger-text)' if is_var else 'var(--text-secondary)'};"
-                                    ).set_content(f"{snap.variance_amount:,.0f} ₫")
+                                    ):
+                                        ui.label(f"{snap.variance_amount:,.0f} ₫")
                                     # STATUS cell
                                     with ui.element("td").style(
                                         f"padding: 12px; border-bottom: 1px solid var(--bg-muted); "
@@ -413,11 +414,12 @@ class ReportingDashboardView:
                                         pill_bg = "var(--danger-bg)" if is_var else "var(--success-bg)"
                                         pill_color = "var(--danger-text)" if is_var else "var(--success-text)"
                                         pill_border = "var(--danger-border)" if is_var else "var(--success-border)"
-                                        ui.element("span").style(
-                                            f"padding: 5px 10px; border-radius: var(--radius-sm); "
+                                        with ui.element("span").style(
+                                            f"display: inline-block; padding: 5px 10px; border-radius: var(--radius-sm); "
                                             f"border: 1px solid {pill_border}; background: {pill_bg}; "
                                             f"color: {pill_color}; font-size: 11.5px; font-weight: 700;"
-                                        ).set_content(snap.status.value)
+                                        ):
+                                            ui.label(snap.status.value)
                                     # ACTIONS cell
                                     with ui.element("td").style(
                                         f"padding: 12px; border-bottom: 1px solid var(--bg-muted); "
