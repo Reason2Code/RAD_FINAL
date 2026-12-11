@@ -107,13 +107,13 @@ class ShipperDeliveryView:
             self._search_input.on('update:model-value', lambda _: self._render_jobs())
 
             # Job List Container
-            with ui.card().classes(f"w-full min-h-[160px] max-h-[480px] {BG_CARD} rounded-xl shadow-sm overflow-hidden p-0"):
+            with ui.card().classes(f"w-full min-h-[160px] max-h-[480px] flex flex-col {BG_CARD} rounded-xl shadow-sm overflow-hidden p-0"):
                 # Top accent bar
-                ui.element("div").classes(f"w-full h-1.5 bg-[{Theme.PRIMARY}]")
+                ui.element("div").classes(f"w-full h-1.5 shrink-0 bg-[{Theme.PRIMARY}]")
 
                 # Job list (scrollable)
                 self._jobs_container = ui.column().classes(
-                    "w-full overflow-y-auto p-3 gap-3"
+                    "w-full flex-1 min-h-0 overflow-y-auto p-3 gap-3"
                 )
                 self._render_jobs()
 
@@ -170,7 +170,7 @@ class ShipperDeliveryView:
         if query:
             assignments = [
                 a for a in assignments
-                if query in f"{a.assignment_id} {a.order_id} {a.rack_slot} {a.status}".lower()
+                if query in f"{a.assignment_id} {a.order_id} {a.hub_id} {a.expected_qr_code} {a.status}".lower()
             ]
 
         with self._jobs_container:
@@ -508,8 +508,8 @@ class ShipperDeliveryView:
                 with ui.row().classes("w-full items-center justify-between p-2.5 bg-white rounded-lg border border-[#e2e6ee]"):
                     with ui.column().classes("gap-0"):
                         ui.label(f"Order {job.order_id[:8]}").classes(f"text-sm font-medium text-[{Theme.TEXT_PRIMARY}]")
-                        ui.label(f"Rack {job.rack_slot}").classes(f"text-xs text-[{Theme.TEXT_DARK}]")
-                    ui.label(f"{job.cod_amount_due:,.0f} VND").classes(f"text-sm font-semibold text-[{Theme.PRIMARY}]")
+                        ui.label(f"{job.hub_id} · {job.expected_qr_code}").classes(f"text-xs text-[{Theme.TEXT_DARK}]")
+                    ui.label(f"{job.cod_amount_vnd:,.0f} VND").classes(f"text-sm font-semibold text-[{Theme.PRIMARY}]")
 
     def _open_ledger(self) -> None:
         self._render_ledger_summary()
