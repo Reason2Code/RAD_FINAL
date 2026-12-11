@@ -18,8 +18,22 @@ app.colors(
 )
 ui.add_css(
     f'''
-    body {{ background: {Theme.BACKGROUND}; color: {Theme.TEXT_PRIMARY}; font-family: {Theme.FONT_SANS}; }}
+    body {{ background: {Theme.BACKGROUND}; color: {Theme.TEXT_PRIMARY}; font-family: {Theme.FONT_SANS}; overflow-x: hidden; }}
+    @media (max-width: 767px) {{ .sb-desktop-nav {{ display: none !important; }} }}
+    @media (min-width: 768px) {{ .sb-mobile-nav {{ display: none !important; }} }}
+    @media (max-width: 1023px) {{ .sb-desktop-lg {{ display: none !important; }} }}
+    @media (min-width: 1024px) {{ .sb-mobile-lg {{ display: none !important; }} }}
     ''',
+    shared=True,
+)
+ui.add_head_html(
+    '''<script>
+    window.addEventListener('error', function(e) {
+        if (e.message && e.message.indexOf('ResizeObserver loop') !== -1) {
+            e.stopImmediatePropagation();
+        }
+    });
+    </script>''',
     shared=True,
 )
 from src.presentation.components.ui_components import Alert
@@ -260,7 +274,7 @@ def menu_page():
 
     with layout.content_container:
         with ui.column().classes('w-full max-w-4xl mx-auto gap-6'):
-            ui.label('SaigonBite Live Menu').classes('text-h4 text-center mb-2')
+            ui.label('SaigonBite Live Menu').classes('text-h4 font-bold w-full text-center mb-2')
             if not can_order and session is not None:
                 Alert.info(
                     f'Viewing live menu in {session.role.label} read-only mode. Sign in as a Customer to place orders.',
@@ -301,14 +315,16 @@ def menu_page():
                             with ui.row().classes('items-center gap-2'):
                                 ui.label(status_txt).classes(f'text-sm font-medium {status_cls}')
                                 if can_order:
-                                    qty_label = ui.label(str(_qty(item.item_id))).classes('w-6 text-center')
+                                    qty_label = ui.label(str(_qty(item.item_id))).classes('w-6 text-center font-medium')
                                     minus = ui.button(icon='remove', on_click=lambda i=item, q=qty_label: _change(i, -1, q))
                                     plus = ui.button(icon='add', on_click=lambda i=item, q=qty_label: _change(i, 1, q))
-                                    minus.props('flat round dense')
-                                    plus.props('flat round dense')
+                                    minus.props(f'flat round dense aria-label="Decrease quantity of {item.item_name}"')
+                                    plus.props(f'flat round dense aria-label="Increase quantity of {item.item_name}"')
                                     if not item.is_available:
                                         minus.set_enabled(False)
                                         plus.set_enabled(False)
+                                        minus.classes('opacity-30 cursor-not-allowed')
+                                        plus.classes('opacity-30 cursor-not-allowed')
 
 
 @ui.page('/profile')
@@ -335,8 +351,9 @@ def profile_page():
     elif session.role is UserRole.SHIPPER:
         rows.append(('Shipper ID', session.shipper_id or 'SHP-001'))
 
-    permitted = ', '.join(access_policy.allowed_routes_for(session.role))
-    rows.append(('Authorized Routes', permitted))
+    if session.role is not UserRole.CUSTOMER:
+        permitted = ', '.join(access_policy.allowed_routes_for(session.role))
+        rows.append(('Authorized Routes', permitted))
 
     with layout.content_container:
         with ui.column().classes('w-full max-w-3xl mx-auto gap-4'):

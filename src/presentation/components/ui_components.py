@@ -318,9 +318,9 @@ class Card:
         
         self._card = ui.card().classes(' '.join(card_classes))
         
-        # Add gradient top border via style if enabled
+        # Add clean top accent border without border-image (preserves rounded corners)
         if self.gradient_top:
-            self._card.style(f'border-top: 3px solid transparent; border-image: {Theme.GRADIENT_PRIMARY} 1;')
+            self._card.style(f'border-top: 3px solid {Theme.PRIMARY};')
             
         self._card.__enter__()
         
@@ -476,18 +476,27 @@ class Stepper:
     def __enter__(self):
         with ui.column().classes(self.classes) as container:
             # Step indicator
-            with ui.row().classes('w-full justify-center gap-2 mb-6 flex-wrap') as indicator:
+            with ui.row().classes('w-full justify-center items-center gap-2 sm:gap-4 mb-6 flex-wrap') as indicator:
                 for i, step in enumerate(self.steps):
                     with ui.column().classes('items-center') as step_col:
+                        circle_cls = (
+                            f'bg-[{Theme.PRIMARY}] text-white'
+                            if i == self._current_step
+                            else 'bg-[#e2e6ee] text-[#4b5565]'
+                        )
                         circle = ui.label(str(i + 1)).classes(
-                            f'w-8 h-8 rounded-full flex items-center justify-center text-sm font-medium '
-                            f'{"bg-[{Theme.PRIMARY}] text-white" if i == self._current_step else "bg-[#e2e6ee] text-[#7a8494]"}'
+                            f'w-8 h-8 rounded-full flex items-center justify-center text-sm font-semibold {circle_cls}'
                         )
                         self._step_circles.append(circle)
-                        label = ui.label(step).classes(f'text-xs text-center mt-1 text-[{Theme.TEXT_MUTED}]')
+                        label_cls = (
+                            f'text-[{Theme.PRIMARY}] font-semibold'
+                            if i == self._current_step
+                            else f'text-[{Theme.TEXT_SECONDARY}]'
+                        )
+                        label = ui.label(step).classes(f'text-xs text-center mt-1 {label_cls}')
                         self._step_labels.append(label)
-                        if i < len(self.steps) - 1:
-                            ui.icon('chevron_right').classes(f'text-[{Theme.BORDER_MEDIUM}] -mt-4')
+                    if i < len(self.steps) - 1:
+                        ui.icon('chevron_right').classes(f'text-[{Theme.BORDER_MEDIUM}] self-start mt-2')
             self._step_indicator = indicator
 
             # Step panels container
@@ -557,22 +566,20 @@ class Stepper:
 
     def _update_indicator(self) -> None:
         """Update step indicator visual state using Theme colors."""
+        all_circle_tokens = f'bg-[{Theme.PRIMARY}] bg-[{Theme.SUCCESS}] bg-[#e2e6ee] bg-gray-200 text-white text-[#4b5565] text-[#7a8494] text-gray-500'
+        all_label_tokens = f'text-[{Theme.PRIMARY}] text-[{Theme.SUCCESS}] text-[{Theme.TEXT_SECONDARY}] text-[{Theme.TEXT_MUTED}] text-gray-600 font-medium font-semibold'
         for i, (circle, label) in enumerate(zip(self._step_circles, self._step_labels)):
+            circle.classes(remove=all_circle_tokens)
+            label.classes(remove=all_label_tokens)
             if i == self._current_step:
-                circle.classes(remove='bg-gray-200 text-gray-500')
                 circle.classes(add=f'bg-[{Theme.PRIMARY}] text-white')
-                label.classes(remove='text-gray-600')
-                label.classes(add=f'text-[{Theme.PRIMARY}] font-medium')
+                label.classes(add=f'text-[{Theme.PRIMARY}] font-semibold')
             elif i < self._current_step:
-                circle.classes(remove='bg-gray-200 text-gray-500')
                 circle.classes(add=f'bg-[{Theme.SUCCESS}] text-white')
-                label.classes(remove='text-gray-600')
-                label.classes(add=f'text-[{Theme.SUCCESS}]')
+                label.classes(add=f'text-[{Theme.SUCCESS}] font-medium')
             else:
-                circle.classes(remove=f'bg-[{Theme.PRIMARY}] text-white bg-[{Theme.SUCCESS}] text-white')
-                circle.classes(add='bg-gray-200 text-gray-500')
-                label.classes(remove=f'text-[{Theme.PRIMARY}] font-medium text-[{Theme.SUCCESS}]')
-                label.classes(add='text-gray-600')
+                circle.classes(add='bg-[#e2e6ee] text-[#4b5565]')
+                label.classes(add=f'text-[{Theme.TEXT_SECONDARY}]')
 
     @property
     def current_step_index(self) -> int:
@@ -1449,7 +1456,7 @@ class ResponsiveDataTable:
         else:
             for row in self.rows:
                 with ui.element('div').classes(f'{Theme.CARD_BASE} {Theme.CARD_PADDING}') as card:
-                    card.style(f'border-top: 3px solid transparent; border-image: {Theme.GRADIENT_PRIMARY} 1;')
+                    card.style(f'border-top: 3px solid {Theme.PRIMARY};')
                     self.card_renderer(row, card)
         self._cards_container.__exit__(None, None, None)
 
@@ -1481,7 +1488,7 @@ class ResponsiveDataTable:
                 else:
                     for row in rows:
                         with ui.element('div').classes(f'{Theme.CARD_BASE} {Theme.CARD_PADDING}') as card:
-                            card.style(f'border-top: 3px solid transparent; border-image: {Theme.GRADIENT_PRIMARY} 1;')
+                            card.style(f'border-top: 3px solid {Theme.PRIMARY};')
                             self.card_renderer(row, card)
 
 

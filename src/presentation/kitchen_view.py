@@ -112,47 +112,77 @@ class KitchenDisplayView:
             ui.avatar("K", color=Theme.PRIMARY, text_color="white", size="32px").classes("rounded-full")
 
     def _render_filter_bar(self) -> None:
-        with ui.row().classes("w-full gap-4 mb-4 flex-wrap"):
-            # Three filter inputs - Responsive: full width on mobile, fixed width on desktop
-            filter_classes = f"flex-1 min-w-[200px] max-w-[408px] h-12 rounded-lg bg-[{Theme.INPUT_BG}] border-0 text-[{Theme.TEXT_PRIMARY}] placeholder:text-[{Theme.TEXT_DARK}]"
-            self._search_input = ui.input(placeholder="Search orders...").classes(filter_classes).props("dense outlined")
+        with ui.row().classes("w-full gap-3 mb-4 flex-wrap items-center"):
+            # Three filter inputs - Responsive: full width on mobile, flexible on desktop
+            filter_classes = f"w-full sm:flex-1 sm:min-w-[200px] rounded-lg bg-[{Theme.INPUT_BG}] text-[{Theme.TEXT_PRIMARY}]"
+            self._search_input = ui.input(placeholder="Search orders or items...").classes(filter_classes).props("dense outlined clearable")
             self._search_input.props('test-tag=search-orders-input')
-            self._station_filter = ui.select(["All", "BROTH", "GRILL", "FRY", "ASSEMBLE", "PACK", "OTHER"], value="All", label="Station").classes(filter_classes).props("dense outlined")
+            self._search_input.on('update:model-value', lambda _: self._rebuild_station_grid())
+
+            self._station_filter = ui.select(
+                ["All", "BROTH", "GRILL", "ASSEMBLY"],
+                value="All",
+                label="Station",
+            ).classes(filter_classes).props("dense outlined")
             self._station_filter.props('test-tag=station-filter-select')
-            self._status_filter = ui.select(["All", "Pending", "In Progress", "Cooked", "Staged"], value="All", label="Status").classes(filter_classes).props("dense outlined")
+            self._station_filter.on('update:model-value', lambda _: self._rebuild_station_grid())
+
+            self._status_filter = ui.select(
+                ["All", "PENDING", "IN_PREPARATION", "COOKED"],
+                value="All",
+                label="Status",
+            ).classes(filter_classes).props("dense outlined")
             self._status_filter.props('test-tag=status-filter-select')
+            self._status_filter.on('update:model-value', lambda _: self._rebuild_station_grid())
+
+    def _filtered_stations(self) -> list[KitchenStation]:
+        stations = [KitchenStation.BROTH, KitchenStation.GRILL, KitchenStation.ASSEMBLY]
+        selected = getattr(self, "_station_filter", None)
+        if selected and selected.value and selected.value != "All":
+            return [s for s in stations if s.value == selected.value]
+        return stations
+
+    def _filter_tickets(self, tickets: list) -> list:
+        query = (getattr(self, "_search_input", None).value or "").strip().lower() if hasattr(self, "_search_input") and self._search_input else ""
+        status_val = getattr(self, "_status_filter", None).value if hasattr(self, "_status_filter") and self._status_filter else "All"
+        result = []
+        for t in tickets:
+            if status_val and status_val != "All" and t.state != status_val:
+                continue
+            if query:
+                hay = f"{t.ticket_id} {t.order_id} {t.item_name}".lower()
+                if query not in hay:
+                    continue
+            result.append(t)
+        return result
 
     # ─── Station Grid (Responsive: 1 col mobile, 2 col tablet, 3 col desktop) ───
     def _render_station_grid(self) -> None:
         # Use responsive grid: 1 column on mobile (<640px), 2 on tablet (640-1024px), 3 on desktop (>1024px)
-        self._station_grid_container = ui.element("div").classes("w-full grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mb-4")
+        self._station_grid_container = ui.element("div").classes("w-full grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mb-4")
         with self._station_grid_container:
-            for station in [
-                KitchenStation.BROTH,
-                KitchenStation.GRILL,
-                KitchenStation.ASSEMBLY,
-            ]:
+            for station in self._filtered_stations():
                 self._render_station_card(station)
 
     def _render_station_card(self, station: KitchenStation) -> None:
         accent_class = STATION_ACCENTS.get(station, "bg-[#263143]")
 
-        # Responsive: full width in grid column, min-height for desktop, auto on mobile
+        # Responsive: full width in grid column, min-width 0 to prevent horizontal overflow
         with ui.card().classes(
-            f"w-full min-h-[298px] lg:h-[298px] flex flex-col {BG_WHITE} rounded-xl border-t-6 {accent_class} shadow-sm"
+            f"w-full min-w-0 min-h-[260px] flex flex-col {BG_WHITE} rounded-xl border-t-6 {accent_class} shadow-sm overflow-hidden"
         ).style("border-top-width: 6px;") as card:
             card.props(f'test-tag=station-card-{station.value}')
-            # Station Header (full width, #E7EEFF bg, rx=12 top only)
+            # Station Header
             with ui.row().classes(f"w-full h-12 px-3 items-center justify-between bg-[{Theme.BG_SECONDARY_LIGHT}] rounded-t-xl"):
                 ui.label(station.value).classes(f"font-semibold text-[{Theme.TEXT_PRIMARY}]")
                 # Ticket count badge
-                count = len(self.controller.get_station_queue(self.hub_id, station))
+                count = len(self._filter_tickets(self.controller.get_station_queue(self.hub_id, station)))
                 ui.label(str(count)).classes(
                     f"px-2 py-0.5 text-xs font-medium rounded-full bg-[{Theme.BG_QUATERNARY_LIGHT}] text-[{Theme.TEXT_PRIMARY}]"
                 )
 
             # Queue Container (fills remaining height)
-            queue_col = ui.column().classes("flex-1 overflow-y-auto p-3 gap-2")
+            queue_col = ui.column().classes("w-full min-w-0 flex-1 overflow-y-auto p-3 gap-2")
             self._render_station_queue(queue_col, station)
 
             # Store reference for re-rendering
@@ -160,12 +190,12 @@ class KitchenDisplayView:
 
     def _render_station_queue(self, container: ui.column, station: KitchenStation) -> None:
         container.clear()
-        tickets = self.controller.get_station_queue(self.hub_id, station)
+        tickets = self._filter_tickets(self.controller.get_station_queue(self.hub_id, station))
 
         with container:
             if not tickets:
-                ui.label(f"No pending tickets at {station.value}").classes(
-                    "text-center text-[#263143] py-8"
+                ui.label(f"No matching tickets at {station.value}").classes(
+                    "text-center text-[#4b5565] py-8 w-full"
                 )
                 return
 
@@ -181,39 +211,42 @@ class KitchenDisplayView:
         }
         status_key = status_map.get(ticket.state, "PENDING")
         chip_class = STATUS_CHIPS.get(status_key, STATUS_CHIPS["PENDING"])
+        short_order = f"{ticket.order_id[:8]}…" if len(ticket.order_id) > 12 else ticket.order_id
+        short_ticket = f"{ticket.ticket_id[:8]}…" if len(ticket.ticket_id) > 12 else ticket.ticket_id
 
-        with ui.card().classes(f"w-full p-3 {BG_WHITE} rounded-lg shadow-sm {DIVIDER}"):
-            # Row 1: Icon tile (28×28, #D8E3FB, rx=6) + Order info + Status chip
-            with ui.row().classes("w-full items-center gap-3"):
-                # Icon tile
-                with ui.element("div").classes(
-                    f"w-7 h-7 rounded bg-[{Theme.BG_QUATERNARY_LIGHT}] flex items-center justify-center"
-                ):
-                    ui.icon("receipt_long").classes(f"text-[{Theme.PRIMARY}] text-lg")
+        with ui.card().classes(f"w-full min-w-0 p-3 {BG_WHITE} rounded-lg shadow-sm {DIVIDER} overflow-hidden"):
+            # Row 1: Icon tile + Order info + Status chip
+            with ui.row().classes("w-full min-w-0 items-center justify-between gap-2 flex-nowrap"):
+                with ui.row().classes("flex-1 min-w-0 items-center gap-2 flex-nowrap"):
+                    # Icon tile
+                    with ui.element("div").classes(
+                        f"w-7 h-7 shrink-0 rounded bg-[{Theme.BG_QUATERNARY_LIGHT}] flex items-center justify-center"
+                    ):
+                        ui.icon("receipt_long").classes(f"text-[{Theme.PRIMARY}] text-lg")
 
-                # Order info
-                with ui.column().classes("flex-1 min-w-0"):
-                    ui.label(f"[{ticket.ticket_id}] Order {ticket.order_id}").classes(
-                        f"font-medium text-[{Theme.TEXT_PRIMARY}] truncate"
-                    )
-                    ui.label(f"{ticket.quantity}x {ticket.item_name}").classes(
-                        f"text-sm text-[{Theme.TEXT_DARK}] truncate"
-                    )
+                    # Order info
+                    with ui.column().classes("flex-1 min-w-0 gap-0"):
+                        ui.label(f"[{short_ticket}] Order {short_order}").classes(
+                            f"font-medium text-xs text-[{Theme.TEXT_PRIMARY}] truncate w-full"
+                        ).tooltip(f"[{ticket.ticket_id}] Order {ticket.order_id}")
+                        ui.label(f"{ticket.quantity}x {ticket.item_name}").classes(
+                            f"text-sm text-[{Theme.TEXT_DARK}] truncate w-full"
+                        )
 
                 # Status chip
                 ui.label(ticket.state.replace("_", " ").title()).classes(
-                    f"px-2 py-1 text-xs font-medium rounded-full {chip_class}"
+                    f"shrink-0 px-2 py-1 text-xs font-medium rounded-full whitespace-nowrap {chip_class}"
                 )
 
-            # Row 2: Action buttons - Responsive touch targets (min 48px height for mobile)
-            with ui.row().classes("w-full gap-2 mt-2 flex-wrap"):
-                # Primary: Start Prep / Mark Cooked (full width on mobile, flex-1 on desktop)
+            # Row 2: Action buttons - Responsive touch targets
+            with ui.row().classes("w-full gap-2 mt-2 flex-wrap items-center"):
+                # Primary: Start Prep / Mark Cooked
                 if ticket.state == "PENDING":
                     start_btn = ui.button(
                         "Start Prep",
                         on_click=lambda tid=ticket.ticket_id: self._start_ticket(tid),
                     ).classes(
-                        f"flex-1 min-w-[140px] h-12 sm:h-12 rounded-lg bg-[{Theme.PRIMARY}] text-white font-medium text-sm"
+                        f"flex-1 min-w-[100px] h-10 rounded-lg bg-[{Theme.PRIMARY}] text-white font-medium text-sm"
                     ).props("no-caps")
                     start_btn.props(f'test-tag=start-prep-{ticket.ticket_id}')
                 elif ticket.state == "IN_PREPARATION":
@@ -221,26 +254,26 @@ class KitchenDisplayView:
                         "Mark Cooked",
                         on_click=lambda tid=ticket.ticket_id: self._complete_ticket(tid),
                     ).classes(
-                        f"flex-1 min-w-[140px] h-12 sm:h-12 rounded-lg bg-[{Theme.SUCCESS_DARK}] text-white font-medium text-sm"
+                        f"flex-1 min-w-[100px] h-10 rounded-lg bg-[{Theme.SUCCESS_DARK}] text-white font-medium text-sm"
                     ).props("no-caps")
                     cooked_btn.props(f'test-tag=mark-cooked-{ticket.ticket_id}')
 
-                # Secondary: Out of Stock (full width on mobile, flex-1 on desktop)
+                # Secondary: Out of Stock
                 stockout_btn = ui.button(
                     "86 Item",
                     on_click=lambda mid=ticket.menu_item_id: self._toggle_stockout(mid),
                 ).classes(
-                    f"flex-1 min-w-[140px] h-12 sm:h-12 rounded-lg bg-[{Theme.BG_TERTIARY_LIGHT}] text-[{Theme.PRIMARY}] font-medium text-sm border border-[{Theme.PRIMARY_BORDER_LIGHT}]"
+                    f"flex-1 min-w-[90px] h-10 rounded-lg bg-[{Theme.BG_TERTIARY_LIGHT}] text-[{Theme.PRIMARY}] font-medium text-sm border border-[{Theme.PRIMARY_BORDER_LIGHT}]"
                 ).props("no-caps")
                 stockout_btn.props(f'test-tag=86-item-{ticket.menu_item_id}')
 
-                # Detail button (icon only) - 48x48 touch target
+                # Detail button (icon only)
                 detail_btn = ui.button(
                     icon="visibility",
                     on_click=lambda t=ticket: self._show_order_detail(t),
                 ).classes(
-                    f"w-12 h-12 rounded-lg bg-[{Theme.INPUT_BG}] text-[{Theme.TEXT_DARK}]"
-                ).props("flat dense")
+                    f"w-10 h-10 shrink-0 rounded-lg bg-[{Theme.INPUT_BG}] text-[{Theme.TEXT_DARK}]"
+                ).props('flat dense aria-label="View order detail"')
                 detail_btn.props(f'test-tag=detail-{ticket.ticket_id}')
 
     # ─── Staging Section ───
@@ -341,46 +374,56 @@ class KitchenDisplayView:
 
     def _show_order_detail(self, ticket) -> None:
         self._order_detail_content.clear()
-        order = self.controller.get_order_detail(ticket.order_id)
+        active_orders = self.controller.list_active_orders(self.hub_id)
+        order = next((o for o in active_orders if o.order_id == ticket.order_id), None)
 
         with self._order_detail_content:
-            # Order meta
-            with ui.column().classes("gap-1"):
-                ui.label(f"Order #{order.order_id}").classes(f"text-lg font-semibold text-[{Theme.TEXT_PRIMARY}]")
-                ui.label(f"Customer: {order.customer_name}").classes(f"text-[{Theme.TEXT_DARK}]")
-                ui.label(f"Time: {order.created_at.strftime('%H:%M %d/%m/%Y')}").classes(f"text-[{Theme.TEXT_DARK}]")
-                ui.label(f"Status: {order.status}").classes(
-                    f"px-2 py-1 text-sm font-medium rounded-full {STATUS_CHIPS.get(order.status, STATUS_CHIPS['PENDING'])}"
-                )
-
-            ui.separator().classes(f"my-2 {DIVIDER}")
-
-            # Items list
-            ui.label("Items").classes(f"font-medium text-[{Theme.TEXT_PRIMARY}]")
-            for item in order.items:
-                with ui.row().classes(f"w-full items-center justify-between gap-3 p-3 bg-[{Theme.INPUT_BG}] rounded-lg"):
-                    with ui.column().classes("flex-1 min-w-0"):
-                        ui.label(f"{item.quantity}x {item.name}").classes(f"font-medium text-[{Theme.TEXT_PRIMARY}] truncate")
-                        ui.label(f"Station: {item.station.value}").classes(f"text-sm text-[{Theme.TEXT_DARK}]")
-                    ui.label(item.state.replace("_", " ").title()).classes(
-                        f"px-2 py-1 text-xs font-medium rounded-full {STATUS_CHIPS.get(item.state, STATUS_CHIPS['PENDING'])}"
+            if order is None:
+                ui.label(f"Order #{ticket.order_id}").classes(f"text-lg font-semibold text-[{Theme.TEXT_PRIMARY}]")
+                ui.label(f"Item: {ticket.quantity}x {ticket.item_name} ({ticket.station})").classes(f"text-[{Theme.TEXT_DARK}]")
+                self._detail_order_id = ticket.order_id
+            else:
+                # Order meta
+                with ui.column().classes("gap-1"):
+                    ui.label(f"Order #{order.order_id}").classes(f"text-lg font-semibold text-[{Theme.TEXT_PRIMARY}] break-all")
+                    ui.label(f"Hub: {order.hub_id}").classes(f"text-[{Theme.TEXT_DARK}]")
+                    status_str = getattr(order.state, "value", str(order.state))
+                    ui.label(f"Status: {status_str}").classes(
+                        f"px-2 py-1 text-sm font-medium rounded-full w-fit {STATUS_CHIPS.get(status_str, STATUS_CHIPS['PENDING'])}"
                     )
 
-            ui.separator().classes(f"my-2 {DIVIDER}")
+                ui.separator().classes(f"my-2 {DIVIDER}")
 
-            # Staging section - Responsive
-            ui.label("Staging & Rack Assignment").classes(f"font-medium text-[{Theme.TEXT_PRIMARY}]")
-            with ui.row().classes("gap-3 flex-wrap"):
-                rack_select = ui.select(
-                    [f"RACK-{chr(65+i)}{j}" for i in range(4) for j in range(1, 9)],
-                    value=order.rack_slot or "RACK-A1",
-                    label="Rack Slot",
-                ).classes("w-full sm:flex-1").props("dense outlined")
-                ui.label("Staging Timer: --:--").classes(f"text-[{Theme.TEXT_DARK}] self-center")
+                # Items list across stations for this order
+                ui.label("Station Tickets").classes(f"font-medium text-[{Theme.TEXT_PRIMARY}]")
+                order_tickets = []
+                for st in [KitchenStation.BROTH, KitchenStation.GRILL, KitchenStation.ASSEMBLY]:
+                    order_tickets.extend(
+                        [t for t in self.controller.get_station_queue(self.hub_id, st) if t.order_id == order.order_id]
+                    )
+                for item in order_tickets:
+                    with ui.row().classes(f"w-full items-center justify-between gap-3 p-3 bg-[{Theme.INPUT_BG}] rounded-lg"):
+                        with ui.column().classes("flex-1 min-w-0"):
+                            ui.label(f"{item.quantity}x {item.item_name}").classes(f"font-medium text-[{Theme.TEXT_PRIMARY}] truncate")
+                            ui.label(f"Station: {item.station}").classes(f"text-sm text-[{Theme.TEXT_DARK}]")
+                        ui.label(item.state.replace("_", " ").title()).classes(
+                            f"px-2 py-1 text-xs font-medium rounded-full {STATUS_CHIPS.get(item.state, STATUS_CHIPS['PENDING'])}"
+                        )
 
-            # Store rack_select for mark_ready
-            self._detail_rack_select = rack_select
-            self._detail_order_id = order.order_id
+                ui.separator().classes(f"my-2 {DIVIDER}")
+
+                # Staging section - Responsive
+                ui.label("Staging & Rack Assignment").classes(f"font-medium text-[{Theme.TEXT_PRIMARY}]")
+                with ui.row().classes("gap-3 flex-wrap"):
+                    rack_select = ui.select(
+                        [f"RACK-{chr(65+i)}{j}" for i in range(4) for j in range(1, 9)],
+                        value=order.rack_slot or "RACK-A1",
+                        label="Rack Slot",
+                    ).classes("w-full sm:flex-1").props("dense outlined")
+
+                # Store rack_select for mark_ready
+                self._detail_rack_select = rack_select
+                self._detail_order_id = order.order_id
 
         self._order_detail_dialog.open()
 
@@ -491,9 +534,5 @@ class KitchenDisplayView:
         if self._station_grid_container is not None:
             self._station_grid_container.clear()
             with self._station_grid_container:
-                for station in [
-                    KitchenStation.BROTH,
-                    KitchenStation.GRILL,
-                    KitchenStation.ASSEMBLY,
-                ]:
+                for station in self._filtered_stations():
                     self._render_station_card(station)

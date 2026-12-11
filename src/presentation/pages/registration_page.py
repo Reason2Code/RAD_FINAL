@@ -27,17 +27,17 @@ class RegistrationPage(BasePage):
 
     def build(self) -> None:
         """Build the registration page."""
-        with ui.column().classes('w-full min-h-screen bg-[#F9F9FF] py-8 px-4'):
+        with ui.column().classes('w-full max-w-xl mx-auto py-6 px-4 gap-4'):
             # Decorative background elements
             DecorativeBackdrop.create()
 
             # Header
-            with ui.column().classes('text-center gap-3 mb-8'):
+            with ui.column().classes('w-full items-center text-center gap-2 mb-4'):
                 # Icon circle with Figma styling
-                with ui.card().classes('w-20 h-20 mx-auto flex items-center justify-center bg-[#E7EEFF] border-0 shadow-sm'):
-                    ui.icon('person_add').classes('text-4xl text-[#A33900]')
-                ui.label('Welcome to SaigonBite').classes('text-h4 font-bold text-gray-800')
-                ui.label('Create your account to start ordering').classes('text-body1 text-gray-600')
+                with ui.card().classes('w-16 h-16 mx-auto flex items-center justify-center rounded-full bg-[#fff2eb] border border-[#f7cbb2] shadow-sm'):
+                    ui.icon('person_add').classes('text-3xl text-[#b84405]')
+                ui.label('Welcome to SaigonBite').classes('text-h4 font-bold text-[#161a22]')
+                ui.label('Create your account to start ordering').classes('text-body1 text-[#4b5565]')
 
             # Stepper for registration flow
             self._stepper = Stepper(
@@ -58,9 +58,14 @@ class RegistrationPage(BasePage):
                     self._build_address_step()
 
             # Navigation buttons
-            with ui.row().classes('w-full justify-between mt-6'):
-                self._back_btn = ui.button('Back', on_click=self._go_back).props('flat').classes('text-gray-600 h-12 rounded-lg')
-                self._next_btn = ui.button('Next', on_click=self._go_next).classes('bg-[#A33900] text-white h-12 rounded-lg font-semibold px-8')
+            with ui.row().classes('w-full justify-between items-center mt-4'):
+                self._back_btn = ui.button('Back', on_click=self._go_back).props('flat no-caps').classes('text-gray-600 h-11 rounded-lg')
+                self._next_btn = ui.button('Next', on_click=self._go_next).props('unelevated no-caps').classes('bg-[#b84405] text-white h-11 rounded-lg font-semibold px-8')
+            with ui.row().classes('w-full justify-center mt-2'):
+                ui.button(
+                    'Already have an account? Back to Sign In',
+                    on_click=lambda: ui.navigate.to('/login'),
+                ).props('flat no-caps').classes('text-sm text-[#0c589c]')
             self._update_nav_buttons()
 
     def _build_account_step(self) -> None:
@@ -84,7 +89,7 @@ class RegistrationPage(BasePage):
         self._account_form_container.clear()
         with self._account_form_container:
             is_local = self._account_type.value == 'local'
-            input_classes = 'w-full bg-[#F0F3FF] border border-gray-200 rounded-lg px-4'
+            input_classes = 'w-full'
 
             # Common fields
             self._name_input = ui.input('Full Name', placeholder='Enter your full name').classes(input_classes)
@@ -106,12 +111,12 @@ class RegistrationPage(BasePage):
     def _build_otp_step(self) -> None:
         """Build OTP verification step."""
         with Card('Verify Your Account', 'Enter the 6-digit code sent to your contact', classes='w-full p-6 rounded-xl shadow-sm border border-gray-100'):
-            self._otp_input = ui.input('OTP Code', placeholder='123456').classes('w-full bg-[#F0F3FF] border border-gray-200 rounded-lg px-4 text-center text-2xl tracking-widest')
+            self._otp_input = ui.input('OTP Code', placeholder='123456').classes('w-full text-center text-xl tracking-widest')
             self._otp_input.props('required outlined maxlength=6')
 
-            with ui.row().classes('w-full justify-center gap-2 mt-4'):
-                ui.button('Resend OTP', on_click=self._resend_otp).props('flat').classes('text-[#006398]')
-                ui.button('Verify', on_click=self._verify_otp).classes('bg-[#A33900] text-white')
+            with ui.row().classes('w-full justify-center gap-3 mt-4'):
+                ui.button('Resend OTP', on_click=self._resend_otp).props('flat no-caps').classes('text-[#0c589c]')
+                ui.button('Verify', on_click=self._verify_otp).props('unelevated no-caps').classes('bg-[#b84405] text-white px-6')
 
             self._otp_status = ui.label('').classes('text-center text-sm mt-2')
 
@@ -159,7 +164,7 @@ class RegistrationPage(BasePage):
             self.show_error('Full name and password are required')
             return
 
-        self._spinner.show('Creating account...')
+        self._spinner.show('Sending verification code...')
         try:
             if self._account_type.value == 'local':
                 phone = self._phone_input.value.strip()
@@ -178,12 +183,13 @@ class RegistrationPage(BasePage):
                 self._customer = self.controller.register_tourist(name, email, passport, hotel, password)
                 self._otp_status.set_text(f'OTP sent to {email}. Check your inbox.')
 
-            self._spinner.hide()
-            self.show_success('Account created! Please verify OTP.')
+            self.show_success('Verification code sent! Enter the OTP below to activate your account.')
             self._stepper.next_step()
-        except ValueError as e:
-            self._spinner.hide()
+            self._update_nav_buttons()
+        except Exception as e:
             self.show_error(str(e))
+        finally:
+            self._spinner.hide()
 
     def _resend_otp(self) -> None:
         """Resend OTP."""
@@ -209,12 +215,13 @@ class RegistrationPage(BasePage):
         self._spinner.show('Verifying...')
         try:
             self._customer = self.controller.verify_otp(self._customer.contact_identifier(), otp)
-            self._spinner.hide()
             self.show_success(f'Account activated! Welcome, {self._customer.full_name}')
             self._stepper.next_step()
-        except ValueError as e:
-            self._spinner.hide()
+            self._update_nav_buttons()
+        except Exception as e:
             self.show_error(str(e))
+        finally:
+            self._spinner.hide()
 
     def _save_address(self, values: dict) -> None:
         """Save delivery address."""

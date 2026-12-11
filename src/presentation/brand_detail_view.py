@@ -200,15 +200,15 @@ class BrandDetailView:
             # Menu Catalog Toolbar - Mobile First
             with ui.row().classes(
                 f"w-full bg-[{Theme.INPUT_BG}]/60 border border-[{Theme.BORDER}] p-3 rounded-xl "
-                "items-center justify-between gap-3 flex-wrap"
+                "items-center justify-between gap-3 flex-wrap lg:flex-nowrap"
             ):
-                with ui.row().classes("items-center gap-3 flex-wrap flex-1"):
+                with ui.row().classes("items-center gap-3 flex-wrap lg:flex-nowrap flex-1"):
                     search_input = ui.input(
                         placeholder="Search menu items by dish name or description...",
                         value=self._search_query,
                         on_change=self._on_search_change,
                     ).props("outlined dense clearable bg-color=white").classes(
-                        "flex-1 min-w-[200px] h-12"
+                        "flex-1 min-w-[200px]"
                     )
                     search_input.props('test-tag=search-menu-items-input')
                     station_select = ui.select(
@@ -220,7 +220,7 @@ class BrandDetailView:
                         },
                         value=self._station_filter,
                         on_change=self._on_station_filter_change,
-                    ).props("outlined dense bg-color=white").classes("w-full sm:w-40 h-12")
+                    ).props("outlined dense bg-color=white").classes("w-full sm:w-36")
                     station_select.props('test-tag=station-filter-select')
                     state_select = ui.select(
                         options={
@@ -231,7 +231,7 @@ class BrandDetailView:
                         },
                         value=self._item_state_filter,
                         on_change=self._on_item_state_filter_change,
-                    ).props("outlined dense bg-color=white").classes("w-full sm:w-48 h-12")
+                    ).props("outlined dense bg-color=white").classes("w-full sm:w-40")
                     state_select.props('test-tag=item-state-filter-select')
 
                 add_btn = ui.button(
@@ -289,7 +289,7 @@ class BrandDetailView:
             # Table header - hidden on mobile, shown on desktop
             with ui.row().classes(
                 f"w-full bg-[{Theme.BG_SECONDARY_LIGHT}] border-b border-[{Theme.BORDER}] px-5 py-3 text-xs "
-                f"font-bold uppercase tracking-wider text-[{Theme.TEXT_PRIMARY}]/70 hidden lg:flex"
+                f"font-bold uppercase tracking-wider text-[{Theme.TEXT_PRIMARY}]/70 sb-desktop-lg flex"
             ):
                 ui.label("DISH & DESCRIPTION").classes("flex-1 min-w-[240px]")
                 ui.label("STATION").classes("w-28 text-center")
@@ -308,7 +308,7 @@ class BrandDetailView:
                 row_cls = "bg-red-50/30" if is_out_of_stock else f"hover:bg-[{Theme.INPUT_BG}]"
 
                 # Mobile: Card layout
-                with ui.column().classes(f"w-full border-b border-[{Theme.BORDER}] lg:hidden"), \
+                with ui.column().classes(f"w-full border-b border-[{Theme.BORDER}] sb-mobile-lg"), \
                      ui.column().classes("px-4 py-3 gap-2"), \
                      ui.row().classes("w-full items-start justify-between gap-2"), \
                      ui.column().classes("flex-1 min-w-0 gap-1"):
@@ -370,7 +370,7 @@ class BrandDetailView:
 
                 # Desktop: Table row
                 with ui.row().classes(
-                    f"w-full px-5 py-3.5 items-center border-b border-[{Theme.BORDER}] {row_cls} hidden lg:flex"
+                    f"w-full px-5 py-3.5 items-center border-b border-[{Theme.BORDER}] {row_cls} sb-desktop-lg flex"
                 ):
                     with ui.column().classes("flex-1 min-w-[240px] gap-0"):
                         ui.label(item.item_name).classes(f"text-sm font-bold text-[{Theme.TEXT_PRIMARY}]")

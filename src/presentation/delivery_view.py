@@ -70,13 +70,15 @@ class ShipperDeliveryView:
 
     # ─── Public API ───
     def build(self) -> None:
-        """Entry point: renders the main dispatch board (mobile portrait)."""
-        with ui.column().classes(f"w-full max-w-[414px] mx-auto {BG_PRIMARY} min-h-screen relative"):
+        """Entry point: renders the main dispatch board (responsive mobile-first)."""
+        with ui.column().classes(f"w-full max-w-md mx-auto {BG_PRIMARY} min-h-screen px-3 sm:px-4 py-4 gap-4"):
+            # Top Header Bar
+            with ui.row().classes(f"w-full items-center justify-between px-3 py-2 rounded-xl {BG_CARD} shadow-sm"):
+                ui.label("SaigonBite Shipper").classes(f"font-semibold text-base text-[{Theme.TEXT_PRIMARY}]")
+                ui.avatar("S", color=Theme.PRIMARY, text_color="white", size="32px").classes("rounded-full")
+
             # Main content area
             self._render_dispatch_board()
-
-            # Bottom blur bar (persistent)
-            self._render_bottom_blur_bar()
 
         # Build dialogs once
         self._build_in_transit_dialog()
@@ -85,83 +87,77 @@ class ShipperDeliveryView:
 
     # ─── Dispatch Board (Main Screen) ───
     def _render_dispatch_board(self) -> None:
-        with ui.column().classes("w-full px-4 pb-24"):  # pb-24 for bottom bar clearance
-            # Top spacing
-            ui.element("div").classes("h-4")
+        with ui.column().classes("w-full gap-3 pb-6"):
+            # Top Balance Card
+            with ui.card().classes(f"w-full {BG_CARD} rounded-xl shadow-sm p-4"):
+                with ui.row().classes("w-full items-center gap-2 mb-1"):
+                    ui.element("div").classes(f"w-3 h-3 rounded-full shrink-0 bg-[{Theme.SUCCESS_DARK}]")
+                    ui.label("Unremitted COD Cash").classes(f"text-xs font-medium text-[{Theme.TEXT_DARK}]")
+                self._balance_label = ui.label(self._balance_text()).classes(
+                    f"text-2xl font-bold text-[{Theme.TEXT_PRIMARY}]"
+                )
+                self._balance_label.props('test-tag=balance-label')
+                ui.label("Cap: 500,000 VND/order").classes(f"text-xs text-[{Theme.TEXT_DARK}]")
 
-            # Top Balance Card (358×92, rx=12, at y=71)
-            with ui.card().classes(f"w-[358px] h-[92px] mx-auto {BG_CARD} rounded-xl shadow-lg relative p-4"):
-                # Green status indicator (24×24 circle at top-left)
-                with ui.element("div").classes("absolute top-3 left-3"):
-                    ui.element("div").classes(f"w-6 h-6 rounded-full bg-[{Theme.SUCCESS_DARK}]")
+            # Search/Filter Bar
+            self._search_input = ui.input(placeholder="Search orders...").classes(
+                f"w-full rounded-lg bg-[{Theme.INPUT_BG}] text-[{Theme.TEXT_PRIMARY}]"
+            ).props("dense outlined clearable")
+            self._search_input.props('test-tag=search-orders-input')
+            self._search_input.on('update:model-value', lambda _: self._render_jobs())
 
-                # Balance content
-                with ui.column().classes("w-full h-full items-start justify-center gap-1 ml-2"):
-                    ui.label("Unremitted COD Cash").classes(f"text-xs text-[{Theme.TEXT_DARK}]")
-                    self._balance_label = ui.label(self._balance_text()).classes(
-                        f"text-2xl font-bold text-[{Theme.TEXT_PRIMARY}]"
-                    )
-                    self._balance_label.props('test-tag=balance-label')
-                    ui.label("Cap: 500,000 VND/order").classes(f"text-xs text-[{Theme.TEXT_DARK}]")
-
-            # Search/Filter Bar (326×30, rx=8, at y=117)
-            ui.element("div").classes("h-2")
-            with ui.row().classes("w-full justify-center"):
-                search_input = ui.input(placeholder="Search orders...").classes(
-                    f"w-[326px] h-7.5 rounded-lg bg-[{Theme.INPUT_BG}]/60 border-0 text-[{Theme.TEXT_PRIMARY}] placeholder:text-[{Theme.TEXT_DARK}]"
-                ).props("dense outlined")
-                search_input.props('test-tag=search-orders-input')
-
-            # Job List Container (358×570, rx=12, at y=331)
-            ui.element("div").classes("h-3")
-            with ui.card().classes(f"w-[358px] h-[570px] mx-auto {BG_CARD} rounded-xl shadow-lg overflow-hidden"):
-                # Top accent bar (6px, #A33900)
-                ui.element("div").classes(f"w-full h-1.5 bg-[{Theme.PRIMARY}] rounded-t-xl")
+            # Job List Container
+            with ui.card().classes(f"w-full min-h-[160px] max-h-[480px] {BG_CARD} rounded-xl shadow-sm overflow-hidden p-0"):
+                # Top accent bar
+                ui.element("div").classes(f"w-full h-1.5 bg-[{Theme.PRIMARY}]")
 
                 # Job list (scrollable)
                 self._jobs_container = ui.column().classes(
-                    "w-full h-full overflow-y-auto p-3 gap-3"
+                    "w-full overflow-y-auto p-3 gap-3"
                 )
                 self._render_jobs()
 
-            # Bottom Nav Bar (326×32, rx=8, at y=661)
-            ui.element("div").classes("h-3")
-            with ui.row().classes("w-full justify-center"):
-                with ui.row().classes(f"w-[326px] h-8 rounded-lg {BG_FILTER} items-center gap-4 px-4"):
-                    home_btn = ui.button(icon="home", on_click=lambda: None).classes(
-                        f"text-[{Theme.TEXT_DARK}]"
-                    ).props("flat dense round")
-                    home_btn.props('test-tag=nav-home-button')
-                    shipping_btn = ui.button(icon="local_shipping", on_click=lambda: None).classes(
-                        f"text-[{Theme.PRIMARY}] font-medium"
-                    ).props("flat dense round")
-                    shipping_btn.props('test-tag=nav-shipping-button')
-                    ledger_btn = ui.button(icon="account_balance_wallet", on_click=self._open_ledger).classes(
-                        f"text-[{Theme.TEXT_DARK}]"
-                    ).props("flat dense round")
-                    ledger_btn.props('test-tag=nav-ledger-button')
-                    person_btn = ui.button(icon="person", on_click=lambda: None).classes(
-                        f"text-[{Theme.TEXT_DARK}]"
-                    ).props("flat dense round")
-                    person_btn.props('test-tag=nav-person-button')
+            # Quick Nav Bar
+            with ui.row().classes(f"w-full rounded-xl {BG_FILTER} items-center justify-around py-1 px-2"):
+                home_btn = ui.button(icon="home", on_click=lambda: ui.navigate.to('/')).classes(
+                    f"text-[{Theme.TEXT_DARK}]"
+                ).props('flat dense round aria-label="Home"')
+                home_btn.tooltip('Home')
+                home_btn.props('test-tag=nav-home-button')
 
-            # Primary CTA (326×56, rx=8, at y=705)
-            ui.element("div").classes("h-2")
+                shipping_btn = ui.button(icon="local_shipping", on_click=self._refresh_all).classes(
+                    f"text-[{Theme.PRIMARY}] font-medium"
+                ).props('flat dense round aria-label="Dispatches"')
+                shipping_btn.tooltip('Dispatches')
+                shipping_btn.props('test-tag=nav-shipping-button')
+
+                ledger_btn = ui.button(icon="account_balance_wallet", on_click=self._open_ledger).classes(
+                    f"text-[{Theme.TEXT_DARK}]"
+                ).props('flat dense round aria-label="Shift Cash Ledger"')
+                ledger_btn.tooltip('Shift Cash Ledger')
+                ledger_btn.props('test-tag=nav-ledger-button')
+
+                person_btn = ui.button(icon="person", on_click=lambda: ui.navigate.to('/profile')).classes(
+                    f"text-[{Theme.TEXT_DARK}]"
+                ).props('flat dense round aria-label="My Profile"')
+                person_btn.tooltip('My Profile')
+                person_btn.props('test-tag=nav-person-button')
+
+            # Primary CTA
             refresh_btn = ui.button(
                 "Refresh Dispatches",
                 on_click=self._refresh_all,
             ).classes(
-                f"w-[326px] h-14 mx-auto rounded-lg bg-[{Theme.PRIMARY}] text-white font-medium text-base"
+                f"w-full h-12 rounded-lg bg-[{Theme.PRIMARY}] text-white font-medium text-base"
             ).props("no-caps")
             refresh_btn.props('test-tag=refresh-dispatches-button')
 
-            # Secondary CTA (326×44, rx=12, at y=777)
-            ui.element("div").classes("h-2")
+            # Secondary CTA
             ledger_cta_btn = ui.button(
                 "View Shift Ledger",
                 on_click=self._open_ledger,
             ).classes(
-                f"w-[326px] h-11 mx-auto rounded-xl bg-[{Theme.INPUT_BG}] text-[{Theme.PRIMARY}] font-medium text-sm"
+                f"w-full h-11 rounded-xl bg-[{Theme.INPUT_BG}] text-[{Theme.PRIMARY}] font-medium text-sm"
             ).props("no-caps")
             ledger_cta_btn.props('test-tag=view-shift-ledger-button')
 
@@ -170,11 +166,17 @@ class ShipperDeliveryView:
             return
         self._jobs_container.clear()
         assignments = self.controller.list_assignments()
+        query = (getattr(self, "_search_input", None).value or "").strip().lower() if hasattr(self, "_search_input") and self._search_input else ""
+        if query:
+            assignments = [
+                a for a in assignments
+                if query in f"{a.assignment_id} {a.order_id} {a.rack_slot} {a.status}".lower()
+            ]
 
         with self._jobs_container:
             if not assignments:
                 ui.label("No dispatch offers yet. Stage an order in Kitchen KDS first.").classes(
-                    f"text-center text-[{Theme.TEXT_DARK}] py-8"
+                    f"text-center text-sm text-[{Theme.TEXT_DARK}] py-6 w-full"
                 )
                 return
 
@@ -444,109 +446,73 @@ class ShipperDeliveryView:
 
     # ─── Shift Cash Ledger Dialog ───
     def _build_ledger_dialog(self) -> None:
-        self._ledger_dialog = ui.dialog().classes("w-[406px] max-h-[958px]")
+        self._ledger_dialog = ui.dialog()
         with self._ledger_dialog, ui.card().classes(
-            "w-full max-h-[958px] rounded-2xl p-0 overflow-hidden"
+            "w-full max-w-md rounded-2xl p-4 gap-4"
         ).style(f"background: {Theme.BACKGROUND};"):
-            # Top status bar (390×44, #F0F3FF at y=71)
-            with ui.element("div").classes(
-                f"w-[390px] h-11 mx-auto mt-4 rounded-lg bg-[{Theme.INPUT_BG}] flex items-center justify-between px-4"
+            # Top status bar
+            with ui.row().classes(
+                f"w-full h-11 rounded-lg bg-[{Theme.INPUT_BG}] items-center justify-between px-4"
             ):
-                ui.label("Shift Cash Ledger").classes(f"font-medium text-[{Theme.TEXT_PRIMARY}]")
-                ui.element("div").classes(f"w-6 h-6 rounded-full bg-[{Theme.SUCCESS_DARK}]")
+                ui.label("Shift Cash Ledger").classes(f"font-semibold text-[{Theme.TEXT_PRIMARY}]")
+                ui.button(icon="close", on_click=self._ledger_dialog.close).props('flat dense round aria-label="Close ledger"')
 
-            # Summary cards (3 horizontal)
-            with ui.row().classes("w-[358px] mx-auto mt-4 gap-2"):
-                # Cash card
-                with ui.card().classes(f"flex-1 p-3 rounded-xl bg-[{Theme.INPUT_BG}]/30 border-l-4 border-[{Theme.PRIMARY}]"):
-                    ui.label("Cash").classes(f"text-xs text-[{Theme.PRIMARY}] font-medium")
-                    ui.label("1,250,000 VND").classes(f"text-lg font-bold text-[{Theme.TEXT_PRIMARY}]")
-
-                # Card card
-                with ui.card().classes(f"flex-1 p-3 rounded-xl bg-[{Theme.BG_SECONDARY_LIGHT}] border-l-4 border-[{Theme.SECONDARY}]"):
-                    ui.label("Card").classes(f"text-xs text-[{Theme.SECONDARY}] font-medium")
-                    ui.label("890,000 VND").classes(f"text-lg font-bold text-[{Theme.TEXT_PRIMARY}]")
-
-                # Total card
-                with ui.card().classes(f"flex-1 p-3 rounded-xl bg-[{Theme.BORDER}] border-l-4 border-[{Theme.SUCCESS_DARK}]"):
-                    ui.label("Total").classes(f"text-xs text-[{Theme.SUCCESS_DARK}] font-medium")
-                    ui.label("2,140,000 VND").classes(f"text-lg font-bold text-[{Theme.TEXT_PRIMARY}]")
-
-            # Progress bar (326×12, rx=6, #DEE8FF track, #A33900 fill)
-            ui.element("div").classes("h-4")
-            with ui.element("div").classes("w-[326px] mx-auto"):
-                ui.linear_progress(value=0.65, show_value=False).classes(
-                    f"h-3 rounded-full bg-[{Theme.BG_TERTIARY_LIGHT}]"
-                ).style(f"background: {Theme.BG_TERTIARY_LIGHT};")
-                # Note: NiceGUI linear_progress doesn't easily support custom fill color via classes
-                # Would need custom CSS or element
+            # Summary cards bound to real shift balance
+            self._ledger_summary_row = ui.row().classes("w-full gap-2")
+            self._render_ledger_summary()
 
             # Transaction list
-            ui.element("div").classes("h-4")
-            ui.label("Transactions").classes(f"text-lg font-semibold text-[{Theme.TEXT_PRIMARY}] px-4")
-            self._ledger_transactions = ui.column().classes("w-[358px] mx-auto mt-2 gap-2 max-h-[300px] overflow-y-auto")
+            ui.label("Delivered / COD Transactions").classes(f"text-base font-semibold text-[{Theme.TEXT_PRIMARY}]")
+            self._ledger_transactions = ui.column().classes("w-full gap-2 max-h-[260px] overflow-y-auto")
             self._render_transactions()
 
-            # Circular timer/chart (56px diameter, #5A4138 stroke)
-            ui.element("div").classes("h-4")
-            with ui.row().classes("w-full justify-center"):
-                with ui.element("div").classes("relative w-14 h-14"):
-                    ui.html(f"""
-                        <svg width="56" height="56" viewBox="0 0 56 56">
-                            <circle cx="28" cy="28" r="24" stroke="{Theme.BG_TERTIARY_LIGHT}" stroke-width="4" fill="none"/>
-                            <circle cx="28" cy="28" r="24" stroke="#5A4138" stroke-width="4" fill="none"
-                                stroke-dasharray="151" stroke-dashoffset="50" stroke-linecap="round"
-                                style="transform: rotate(-90deg); transform-origin: center;"/>
-                        </svg>
-                    """)
-                    ui.label("2h").classes(
-                        f"absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 text-xs font-bold text-[#5A4138]"
-                    )
-
-            # Bottom CTA (326×56, rx=12, #A33900)
-            ui.element("div").classes("h-4")
+            # Bottom CTA
             end_shift_btn = ui.button(
                 "End Shift",
                 on_click=self._end_shift_check,
             ).classes(
-                f"w-[326px] h-14 mx-auto rounded-xl bg-[{Theme.PRIMARY}] text-white font-medium text-base"
+                f"w-full h-12 rounded-xl bg-[{Theme.PRIMARY}] text-white font-medium text-base"
             ).props("no-caps")
             end_shift_btn.props('test-tag=end-shift-button')
 
-            # Bottom blur bar (390×64, #F9F9FF @80% with backdrop blur)
-            with ui.element("div").classes(
-                f"fixed bottom-0 left-1/2 -translate-x-1/2 w-[390px] h-16 {BLUR_BAR} flex items-center justify-between px-4"
-            ):
-                ui.button(icon="arrow_back", on_click=self._ledger_dialog.close).classes(
-                    f"w-10 h-10 rounded-full bg-white shadow-md text-[{Theme.TEXT_DARK}]"
-                ).props("flat dense")
-                ui.label("Shift Ledger").classes(f"font-medium text-[{Theme.TEXT_PRIMARY}]")
-                ui.avatar("S", color=Theme.PRIMARY, text_color="white", size="32px").classes("rounded-full")
+    def _render_ledger_summary(self) -> None:
+        if not hasattr(self, "_ledger_summary_row") or self._ledger_summary_row is None:
+            return
+        self._ledger_summary_row.clear()
+        try:
+            cash_bal = float(self.controller.get_cash_balance(self.shipper_id))
+        except ValueError:
+            cash_bal = 0.0
+        with self._ledger_summary_row:
+            with ui.card().classes(f"flex-1 p-3 rounded-xl bg-white border-l-4 border-[{Theme.PRIMARY}]"):
+                ui.label("Unremitted COD").classes(f"text-xs text-[{Theme.PRIMARY}] font-medium")
+                ui.label(f"{cash_bal:,.0f} VND").classes(f"text-base font-bold text-[{Theme.TEXT_PRIMARY}]")
+            with ui.card().classes(f"flex-1 p-3 rounded-xl bg-white border-l-4 border-[{Theme.SUCCESS_DARK}]"):
+                ui.label("Delivered").classes(f"text-xs text-[{Theme.SUCCESS_DARK}] font-medium")
+                delivered = sum(1 for a in self.controller.list_assignments() if a.status == "DELIVERED")
+                ui.label(str(delivered)).classes(f"text-base font-bold text-[{Theme.TEXT_PRIMARY}]")
 
     def _render_transactions(self) -> None:
         if self._ledger_transactions is None:
             return
         self._ledger_transactions.clear()
 
-        # Mock transactions - in real app would come from controller
-        transactions = [
-            {"time": "14:32", "type": "COD", "amount": 150000, "order": "ORD-0042"},
-            {"time": "13:15", "type": "COD", "amount": 220000, "order": "ORD-0038"},
-            {"time": "12:45", "type": "Card", "amount": 350000, "order": "ORD-0035"},
-            {"time": "11:20", "type": "COD", "amount": 180000, "order": "ORD-0031"},
-        ]
-
+        delivered_jobs = [a for a in self.controller.list_assignments() if a.status == "DELIVERED"]
         with self._ledger_transactions:
-            for tx in transactions:
-                type_color = f"text-[{Theme.PRIMARY}]" if tx["type"] == "COD" else f"text-[{Theme.SECONDARY}]"
-                with ui.card().classes(f"w-full h-9 px-3 {BG_CARD}/80 rounded-lg flex items-center justify-between"):
-                    with ui.row().classes("items-center gap-2"):
-                        ui.label(tx["time"]).classes(f"text-sm text-[{Theme.TEXT_DARK}] font-mono")
-                        ui.label(tx["type"]).classes(f"px-2 py-0.5 text-xs font-medium rounded-full bg-[{Theme.INPUT_BG}] {type_color}")
-                        ui.label(f"Order {tx['order']}").classes(f"text-sm text-[{Theme.TEXT_DARK}]")
-                    ui.label(f"+{tx['amount']:,.0f} VND").classes(f"text-sm font-medium text-[{Theme.SUCCESS_DARK}]")
+            if not delivered_jobs:
+                ui.label("No completed deliveries in this shift yet.").classes(
+                    f"text-sm text-[{Theme.TEXT_DARK}] text-center py-4 w-full"
+                )
+                return
+            for job in delivered_jobs:
+                with ui.row().classes("w-full items-center justify-between p-2.5 bg-white rounded-lg border border-[#e2e6ee]"):
+                    with ui.column().classes("gap-0"):
+                        ui.label(f"Order {job.order_id[:8]}").classes(f"text-sm font-medium text-[{Theme.TEXT_PRIMARY}]")
+                        ui.label(f"Rack {job.rack_slot}").classes(f"text-xs text-[{Theme.TEXT_DARK}]")
+                    ui.label(f"{job.cod_amount_due:,.0f} VND").classes(f"text-sm font-semibold text-[{Theme.PRIMARY}]")
 
     def _open_ledger(self) -> None:
+        self._render_ledger_summary()
         self._render_transactions()
         self._ledger_dialog.open()
 

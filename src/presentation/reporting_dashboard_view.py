@@ -45,6 +45,7 @@ class ReportingDashboardView:
         with ui.element("div").classes(f"w-full min-h-screen bg-[{Theme.BACKGROUND}]"):
             with ui.element("div").classes("max-w-[1240px] mx-auto px-[18px] py-[18px]"):
                 self._build_header()
+                self._tabs_container = ui.row().classes("w-full flex-wrap gap-[8px] mb-[14px]")
                 self._build_sub_tabs()
                 self._build_toolbar_panel()
                 self._content_container = ui.column().classes("w-full gap-4")
@@ -73,7 +74,9 @@ class ReportingDashboardView:
 
     def _build_sub_tabs(self) -> None:
         # .sub-tabs matching Figma
-        self._tabs_container = ui.row().classes("w-full flex-wrap gap-[8px] mb-[14px]")
+        if self._tabs_container is None:
+            self._tabs_container = ui.row().classes("w-full flex-wrap gap-[8px] mb-[14px]")
+        self._tabs_container.clear()
         with self._tabs_container:
             tab_specs = [
                 ("SALES", "Sales & Revenue"),
@@ -129,19 +132,19 @@ class ReportingDashboardView:
                         date_label = f"{start.strftime('%b %d, %Y')} – {end.strftime('%b %d, %Y')}"
                     except ValueError:
                         pass
-                with ui.row().classes("items-center gap-[8px] border border-[{Theme.BORDER_MEDIUM}] rounded-[var(--radius-sm)] px-[12px] py-[8px] bg-white"):
+                with ui.row().classes(f"items-center gap-[8px] border border-[{Theme.BORDER_MEDIUM}] rounded-[var(--radius-sm)] px-[12px] py-[8px] bg-white"):
                     ui.label(date_label).classes(f"text-[12.5px] font-semibold text-[{Theme.TEXT_PRIMARY}]")
                     ui.icon("keyboard_arrow_down").classes(f"text-[{Theme.TEXT_MUTED}]")
 
                 # Hub select-pill
                 hub_label = hub_options.get(self._hub_filter, "Hub: All Locations")
-                with ui.row().classes("items-center gap-[8px] border border-[{Theme.BORDER_MEDIUM}] rounded-[var(--radius-sm)] px-[12px] py-[8px] bg-white"):
+                with ui.row().classes(f"items-center gap-[8px] border border-[{Theme.BORDER_MEDIUM}] rounded-[var(--radius-sm)] px-[12px] py-[8px] bg-white"):
                     ui.label(hub_label).classes(f"text-[12.5px] font-semibold text-[{Theme.TEXT_PRIMARY}]")
                     ui.icon("keyboard_arrow_down").classes(f"text-[{Theme.TEXT_MUTED}]")
 
                 # Status select-pill
                 status_label = "Status: All Records"
-                with ui.row().classes("items-center gap-[8px] border border-[{Theme.BORDER_MEDIUM}] rounded-[var(--radius-sm)] px-[12px] py-[8px] bg-white"):
+                with ui.row().classes(f"items-center gap-[8px] border border-[{Theme.BORDER_MEDIUM}] rounded-[var(--radius-sm)] px-[12px] py-[8px] bg-white"):
                     ui.label(status_label).classes(f"text-[12.5px] font-semibold text-[{Theme.TEXT_PRIMARY}]")
                     ui.icon("keyboard_arrow_down").classes(f"text-[{Theme.TEXT_MUTED}]")
 
@@ -228,13 +231,10 @@ class ReportingDashboardView:
         )
         has_variance = cod_report.status == ReconciliationStatus.VARIANCE_DETECTED
 
-        # .metric-4-grid matching Figma (responsive: 4-col, 2-col ≤900px, 1-col ≤560px)
+        # .metric-4-grid matching Figma (responsive: 4-col, 2-col sm, 1-col mobile)
         with ui.element("div").classes(
             "w-full grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-[14px] mb-[16px]"
-        ).style("""
-            @media (max-width: 900px) { grid-template-columns: repeat(2, 1fr); }
-            @media (max-width: 560px) { grid-template-columns: 1fr; }
-        """):
+        ):
             # Metric 1: TOTAL COD EXPECTED - border-top: 3px solid var(--brand-primary)
             self._metric_box(
                 title="TOTAL COD EXPECTED",
@@ -442,10 +442,7 @@ class ReportingDashboardView:
 
         with ui.element("div").classes(
             "w-full grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-[14px] mb-[16px]"
-        ).style("""
-            @media (max-width: 900px) { grid-template-columns: repeat(2, 1fr); }
-            @media (max-width: 560px) { grid-template-columns: 1fr; }
-        """):
+        ):
             self._metric_box(
                 title="TOTAL REVENUE",
                 value=f"{sales_report.total_revenue:,.0f} ₫",
@@ -492,10 +489,7 @@ class ReportingDashboardView:
 
         with ui.element("div").classes(
             "w-full grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-[14px] mb-[16px]"
-        ).style("""
-            @media (max-width: 900px) { grid-template-columns: repeat(2, 1fr); }
-            @media (max-width: 560px) { grid-template-columns: 1fr; }
-        """):
+        ):
             self._metric_box(
                 title="TOTAL CAPACITY",
                 value=f"{capacity_report.total_capacity} tickets",
@@ -619,4 +613,23 @@ class ReportingDashboardView:
         dialog.open()
 
     def _export_current_report(self) -> None:
-        ui.notify("Export functionality not yet implemented", type="info")
+        filters = self._build_filter_dto()
+        lines = ["section,metric,value"]
+        if self._active_tab == "SALES":
+            r = self.controller.generate_sales_report(filters)
+            lines.append(f"SALES,total_revenue,{r.total_revenue}")
+            lines.append(f"SALES,total_orders,{r.total_orders}")
+            lines.append(f"SALES,avg_order_value,{r.avg_order_value}")
+        elif self._active_tab == "CAPACITY":
+            r = self.controller.generate_capacity_report(filters)
+            lines.append(f"CAPACITY,total_capacity,{r.total_capacity}")
+            lines.append(f"CAPACITY,utilization_rate,{r.utilization_rate}")
+        else:
+            r = self.controller.generate_cod_reconciliation_report(filters)
+            lines.append(f"COD,expected_cod_amount,{r.expected_cod_amount}")
+            lines.append(f"COD,remitted_cash_amount,{r.remitted_cash_amount}")
+            lines.append(f"COD,variance_amount,{r.variance_amount}")
+            lines.append(f"COD,status,{r.status.value}")
+        csv_bytes = "\n".join(lines).encode("utf-8")
+        ui.download(csv_bytes, f"saigonbite_{self._active_tab.lower()}_report.csv")
+        ui.notify(f"Exported {self._active_tab} report CSV.", type="positive")

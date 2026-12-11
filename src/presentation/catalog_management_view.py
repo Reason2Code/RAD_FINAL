@@ -45,12 +45,10 @@ class CatalogManagementView:
 
     def build(self) -> None:
         with ui.column().classes(f"{Theme.CONTAINER} gap-5 py-4"):
-            # Page background
-            ui.element("div").classes(f"{Theme.PAGE_CONTAINER} min-h-screen")
             self._build_header()
             # Responsive KPI grid: 1 col mobile, 2 col tablet, 3 col desktop
             self._kpi_container = ui.element("div").classes(
-                f"w-full {Theme.GRID_COLS_1} {Theme.GRID_COLS_2} {Theme.GRID_COLS_3} {Theme.GRID_GAP} items-stretch"
+                f"w-full grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 {Theme.GRID_GAP} items-stretch"
             )
             self._build_toolbar()
             self._brands_container = ui.column().classes(
@@ -85,7 +83,7 @@ class CatalogManagementView:
                     icon="file_download",
                     on_click=self._open_export_summary,
                 ).props("outline no-caps").classes(
-                    f"{Theme.get_button_classes('outline', 'md')} border-[{Theme.BORDER}] bg-[{Theme.INPUT_BG}] text-[{Theme.TEXT_PRIMARY}]"
+                    f"bg-white border border-[{Theme.BORDER}] text-[{Theme.TEXT_PRIMARY}] rounded-lg px-4 h-10 font-medium text-sm"
                 )
                 export_btn.props('test-tag=export-matrix-button')
                 add_brand_btn = ui.button(
@@ -108,7 +106,7 @@ class CatalogManagementView:
                     on_change=self._on_search_change,
                 )
                 .props("outlined dense clearable")
-                .classes(f"flex-1 min-w-[200px] {Theme.get_input_classes('md')}")
+                .classes("flex-1 min-w-[220px] bg-white rounded-lg")
             )
             self._search_input.props('test-tag=search-brands-input')
             self._status_select = (
@@ -122,7 +120,7 @@ class CatalogManagementView:
                     on_change=self._on_status_change,
                 )
                 .props("outlined dense")
-                .classes(f"w-full sm:w-56 {Theme.get_input_classes('md')}")
+                .classes("w-full sm:w-56 bg-white rounded-lg")
             )
             self._status_select.props('test-tag=status-filter-select')
             self._hub_select = (
@@ -132,7 +130,7 @@ class CatalogManagementView:
                     on_change=self._on_hub_change,
                 )
                 .props("outlined dense")
-                .classes(f"w-full sm:w-56 {Theme.get_input_classes('md')}")
+                .classes("w-full sm:w-56 bg-white rounded-lg")
             )
             self._hub_select.props('test-tag=hub-filter-select')
             self._sort_select = (
@@ -146,14 +144,14 @@ class CatalogManagementView:
                     on_change=self._on_sort_change,
                 )
                 .props("outlined dense")
-                .classes(f"w-full sm:w-52 {Theme.get_input_classes('md')}")
+                .classes("w-full sm:w-52 bg-white rounded-lg")
             )
             self._sort_select.props('test-tag=sort-select')
             reset_filters_btn = ui.button(
                 icon="filter_alt_off",
                 on_click=self._reset_filters,
-            ).props("flat round").classes(
-                "bg-white border border-gray-200 " + Theme.get_input_classes('md')
+            ).props('flat round aria-label="Reset filters"').classes(
+                "w-10 h-10 shrink-0 bg-white border border-gray-200 text-gray-600"
             ).tooltip("Reset Filters")
             reset_filters_btn.props('test-tag=reset-filters-button')
 
@@ -283,7 +281,7 @@ class CatalogManagementView:
             # Table header - hidden on mobile, shown on desktop
             with ui.row().classes(
                 f"w-full bg-[{Theme.INPUT_BG}] border-b border-[{Theme.BORDER}] px-4 py-3 items-center "
-                f"{Theme.TEXT_CAPTION} font-bold uppercase tracking-wider text-[{Theme.TEXT_MUTED}] hidden lg:flex"
+                f"{Theme.TEXT_CAPTION} font-bold uppercase tracking-wider text-[{Theme.TEXT_MUTED}] sb-desktop-lg flex"
             ):
                 ui.label("").classes("w-8")
                 ui.label("BRAND NAME").classes("flex-1 min-w-[200px]")
@@ -312,7 +310,7 @@ class CatalogManagementView:
                 is_selected = brand.brand_id in self._selected_brand_ids
 
                 # Mobile: Card layout | Desktop: Table row
-                with ui.column().classes(f"w-full border-b border-[{Theme.BORDER}] hover:bg-gray-50 lg:hidden"), \
+                with ui.column().classes(f"w-full border-b border-[{Theme.BORDER}] hover:bg-gray-50 sb-mobile-lg"), \
                      ui.row().classes("w-full px-4 py-3 items-start gap-3"):
                         checkbox = ui.checkbox(
                             value=is_selected,
@@ -373,7 +371,7 @@ class CatalogManagementView:
                                 )
                         with ui.row().classes("w-full justify-end items-center"), \
                              ui.button(icon="more_vert").props(
-                                "flat dense round size=sm"
+                                'flat dense round size=sm aria-label="Brand actions"'
                             ) as menu_btn:
                                 menu_btn.props(f'test-tag=brand-menu-{brand.brand_id}')
                                 with ui.menu().props("auto-close"):
@@ -407,7 +405,7 @@ class CatalogManagementView:
 
                 # Desktop: Table row
                 with ui.row().classes(
-                    f"w-full px-4 py-3 items-center border-b border-[{Theme.BORDER}] hover:bg-gray-50 hidden lg:flex"
+                    f"w-full px-4 py-3 items-center border-b border-[{Theme.BORDER}] hover:bg-gray-50 sb-desktop-lg flex"
                 ):
                     checkbox = ui.checkbox(
                         value=is_selected,
@@ -586,7 +584,7 @@ class CatalogManagementView:
             with ui.column().classes("w-full p-6 gap-4"):
                 name_in = ui.input("Brand Name *", placeholder="e.g. Bếp Cô Ba").props(
                     "outlined dense"
-                ).classes(f"w-full {Theme.get_input_classes('md')}")
+                ).classes("w-full")
                 name_in.props('test-tag=create-brand-name-input')
                 cuisine_in = ui.select(
                     options=self.CUISINE_PRESETS,
@@ -647,11 +645,11 @@ class CatalogManagementView:
             with ui.column().classes("w-full p-6 gap-4"):
                 name_in = ui.input("Brand Name *", value=brand.brand_name).props(
                     "outlined dense"
-                ).classes(f"w-full {Theme.get_input_classes('md')}")
+                ).classes("w-full")
                 name_in.props('test-tag=edit-brand-name-input')
                 cuisine_in = ui.input("Cuisine / Concept *", value=brand.cuisine_type).props(
                     "outlined dense"
-                ).classes(f"w-full {Theme.get_input_classes('md')}")
+                ).classes("w-full")
                 cuisine_in.props('test-tag=edit-brand-cuisine-input')
                 desc_in = ui.textarea(
                     "Brand Description",

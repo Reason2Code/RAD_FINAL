@@ -135,10 +135,13 @@ class Layout:
         with ui.header().classes(f'bg-white shadow-sm border-b border-gray-200 {Theme.HEADER_HEIGHT_MOBILE} md:{Theme.HEADER_HEIGHT}') as header:
             with ui.row().classes(f'{Theme.CONTAINER} items-center justify-between h-full'):
                 # Logo/Brand
-                ui.label(self.title).classes('text-lg md:text-xl font-bold text-[#A33900]')
+                ui.button(
+                    self.title,
+                    on_click=lambda: self._navigate('/', None),
+                ).props('flat dense no-caps').classes('text-lg md:text-xl font-bold text-[#b84405] px-1')
 
-                # Desktop Navigation (hidden on mobile)
-                with ui.row().classes('hidden md:flex gap-1 md:gap-6 items-center') as nav_row:
+                # Desktop Navigation (hidden on mobile via sb-desktop-nav)
+                with ui.row().classes('sb-desktop-nav flex gap-1 md:gap-4 items-center flex-nowrap') as nav_row:
                     for label, route, handler in self._nav_items:
                         is_active = route == self._current_route
                         btn = ui.button(label, on_click=lambda r=route, h=handler: self._navigate(r, h))
@@ -173,12 +176,12 @@ class Layout:
                         self._logout_btn.classes('text-sm')
                         self._logout_btn.visible = False
 
-                # Mobile menu button (hidden on desktop)
-                with ui.row().classes('md:hidden'):
+                # Mobile menu button (hidden on desktop via sb-mobile-nav)
+                with ui.row().classes('sb-mobile-nav'):
                     ui.button(
-                        icon='menu', 
+                        icon='menu',
                         on_click=self._toggle_mobile_menu
-                    ).props('flat dense round').classes('text-[#A33900] p-2')
+                    ).props('flat dense round aria-label="Open navigation menu"').classes('text-[#b84405] p-2')
 
         # Main content area (must be top-level) - Mobile First: full width on mobile, padded on desktop
         with ui.column().classes(f'{Theme.CONTAINER} py-4 md:py-8 flex-1 w-full') as self._content_container:
