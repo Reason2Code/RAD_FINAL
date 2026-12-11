@@ -151,26 +151,26 @@ class Layout:
                     # User info / auth buttons (desktop)
                     with ui.row().classes('gap-2 items-center') as self._auth_area:
                         self._header_role_badge = ui.badge('', color='primary').classes(
-                            'text-xs font-semibold px-2 py-0.5 hidden sm:inline-flex'
+                            'text-xs font-semibold px-2 py-0.5'
                         )
                         self._header_role_badge.visible = False
 
                         self._header_user_label = ui.button('', on_click=lambda: self._navigate('/profile', None))
                         self._header_user_label.props('flat dense no-caps icon=account_circle')
-                        self._header_user_label.classes('text-sm text-[#A33900] hidden sm:block')
+                        self._header_user_label.classes('text-sm text-[#A33900]')
                         self._header_user_label.visible = False
 
                         self._login_btn = ui.button('Login', on_click=lambda: self._navigate('/login', None))
                         self._login_btn.props('flat dense no-caps')
-                        self._login_btn.classes('text-sm text-[#A33900] hidden sm:block')
+                        self._login_btn.classes('text-sm text-[#A33900]')
 
                         self._register_btn = ui.button('Register', on_click=lambda: self._navigate('/register', None))
                         self._register_btn.props('outline dense no-caps')
-                        self._register_btn.classes('text-sm hidden sm:block')
+                        self._register_btn.classes('text-sm')
 
-                        self._logout_btn = ui.button('Logout', on_click=self._handle_logout)
-                        self._logout_btn.props('flat dense no-caps')
-                        self._logout_btn.classes('text-sm text-red-600 hidden sm:block')
+                        self._logout_btn = ui.button('Logout', on_click=self._handle_logout, icon='logout')
+                        self._logout_btn.props('flat dense no-caps color=negative')
+                        self._logout_btn.classes('text-sm')
                         self._logout_btn.visible = False
 
                 # Mobile menu button (hidden on desktop)
