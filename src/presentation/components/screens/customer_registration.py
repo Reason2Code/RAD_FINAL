@@ -54,9 +54,9 @@ class CustomerRegistrationScreen:
             card.__enter__()
 
             # Header
-                with ui.column().classes('w-full items-center gap-2 mb-6'):
-                    ui.label('Create Account').classes(f'{Theme.TEXT_H3} font-extrabold text-[{Theme.TEXT_PRIMARY}]')
-                    ui.label('Join our platform to get started').classes(f'{Theme.TEXT_BODY_SM} text-[{Theme.TEXT_SECONDARY}]')
+            with ui.column().classes('w-full items-center gap-2 mb-6'):
+                ui.label('Create Account').classes(f'{Theme.TEXT_H3} font-extrabold text-[{Theme.TEXT_PRIMARY}]')
+                ui.label('Join our platform to get started').classes(f'{Theme.TEXT_BODY_SM} text-[{Theme.TEXT_SECONDARY}]')
 
                 # Stepper
                 Stepper(steps=['Account Info', 'Verify OTP'], current=0)

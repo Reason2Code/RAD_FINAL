@@ -91,7 +91,7 @@ class OrderPricingSummaryScreen:
 
                     ui.label('Order Summary').classes(f'{Theme.TEXT_H5} font-extrabold text-[{Theme.TEXT_PRIMARY}] mb-4')
 
-                        with ui.column().classes('w-full gap-3'):
+                    with ui.column().classes('w-full gap-3'):
                             # Subtotal
                             with ui.row().classes('w-full items-center justify-between'):
                                 ui.label('Subtotal').classes(f'{Theme.TEXT_BODY} text-[{Theme.TEXT_SECONDARY}]')
