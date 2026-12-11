@@ -128,34 +128,34 @@ class ShipperShiftCashLedgerScreen:
                                     ">✓ Wallet Secure</span>
                                 ''')
 
-                            ui.label('222,500 VND').classes(f'{Theme.TEXT_MONO} text-4xl font-extrabold text-[{Theme.TEXT_PRIMARY}]')
+                        ui.label('222,500 VND').classes(f'{Theme.TEXT_MONO} text-4xl font-extrabold text-[{Theme.TEXT_PRIMARY}]')
 
-                            with ui.row().classes('w-full items-center justify-between text-sm text-[{Theme.TEXT_SECONDARY}]'):
-                                ui.label('Limit Utilized: <strong>44.5%</strong>')
-                                ui.label('Max <strong>500,000 VND</strong>')
+                        with ui.row().classes('w-full items-center justify-between text-sm text-[{Theme.TEXT_SECONDARY}]'):
+                            ui.label('Limit Utilized: <strong>44.5%</strong>')
+                            ui.label('Max <strong>500,000 VND</strong>')
 
-                            # Progress bar
-                            with ui.element('div').classes(
-                                'w-full h-2 bg-[#e5e7eb] rounded-[999px] overflow-hidden'
-                            ):
-                                ui.element('div').classes('h-full rounded-[999px]').style(f'width: 44.5%; background: {Theme.PRIMARY};')
+                        # Progress bar
+                        with ui.element('div').classes(
+                            'w-full h-2 bg-[#e5e7eb] rounded-[999px] overflow-hidden'
+                        ):
+                            ui.element('div').classes('h-full rounded-[999px]').style(f'width: 44.5%; background: {Theme.PRIMARY};')
 
-                            # Cap pills
-                            with ui.row().classes('w-full gap-2'):
-                                for text in ['COD Cap: 500,000 VND per order', 'Cash in Wallet / Pocket']:
-                                    ui.html(f'''
-                                        <div style="
-                                            flex: 1;
-                                            padding: 7px 9px;
-                                            background: white;
-                                            border: 1px solid {Theme.BORDER_LIGHT};
-                                            border-radius: 6px;
-                                            font-size: 11px;
-                                            font-weight: 700;
-                                            color: {Theme.TEXT_SECONDARY};
-                                            text-align: center;
-                                        ">{text}</div>
-                                    ''')
+                        # Cap pills
+                        with ui.row().classes('w-full gap-2'):
+                            for text in ['COD Cap: 500,000 VND per order', 'Cash in Wallet / Pocket']:
+                                ui.html(f'''
+                                    <div style="
+                                        flex: 1;
+                                        padding: 7px 9px;
+                                        background: white;
+                                        border: 1px solid {Theme.BORDER_LIGHT};
+                                        border-radius: 6px;
+                                        font-size: 11px;
+                                        font-weight: 700;
+                                        color: {Theme.TEXT_SECONDARY};
+                                        text-align: center;
+                                    ">{text}</div>
+                                ''')
 
                     # Today's Collections
                     with Card(variant='default', padding=True) as card:

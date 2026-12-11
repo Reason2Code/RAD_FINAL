@@ -6,23 +6,19 @@ from typing import Callable, Optional, Any
 from dataclasses import dataclass, field
 
 
-class Theme:
+class _ThemeMeta(type):
+    def __getattr__(cls, name):
+        from .theme import Theme as _CanonicalTheme
+        return getattr(_CanonicalTheme, name)
+
+
+class Theme(metaclass=_ThemeMeta):
     """Centralized design tokens for SaigonBite - Mobile First approach.
-    
-    Updated to match Figma exported design tokens (common.css):
-    - Brand primary: #b84405 (was #A33900)
-    - Page background: #f4f5f7 (was #F9F9FF)
-    - Surface: #ffffff
-    - Subtle background: #f8f9fb (was #F0F3FF)
-    - Muted background: #eef0f4
-    - Border light: #e2e6ee (was #D8E3FB)
-    - Border medium: #cfd6e2
-    - Text primary: #161a22 (was #111C2D)
-    - Text secondary: #4b5565 (was #6B7280)
-    - Text muted: #7a8494 (was #9CA3AF)
-    - Radius: sm=6px, md=10px, lg=14px, pill=999px
-    - Shadows: card=0 2px 10px rgba(15,23,42,0.05), modal=0 18px 44px rgba(15,23,42,0.24)
+
+    Delegates any missing attribute to the canonical token set in
+    ``src.presentation.components.theme`` so both class definitions stay in sync.
     """
+
 
     # Colors - Updated to match Figma common.css
     PRIMARY = '#b84405'           # Brand primary (deep orange)

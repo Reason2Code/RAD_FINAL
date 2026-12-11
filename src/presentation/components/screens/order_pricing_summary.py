@@ -92,7 +92,7 @@ class OrderPricingSummaryScreen:
                     ui.label('Order Summary').classes(f'{Theme.TEXT_H5} font-extrabold text-[{Theme.TEXT_PRIMARY}] mb-4')
 
                     with ui.column().classes('w-full gap-3'):
-                            # Subtotal
+                        # Subtotal
                             with ui.row().classes('w-full items-center justify-between'):
                                 ui.label('Subtotal').classes(f'{Theme.TEXT_BODY} text-[{Theme.TEXT_SECONDARY}]')
                                 ui.label(f'₫ {self.order_data.get("subtotal", 0):,}').classes(f'{Theme.TEXT_MONO} {Theme.TEXT_BODY} font-extrabold text-[{Theme.TEXT_PRIMARY}]')
@@ -121,50 +121,50 @@ class OrderPricingSummaryScreen:
                                 ui.label('Total').classes(f'{Theme.TEXT_H5} font-extrabold text-[{Theme.TEXT_PRIMARY}]')
                                 ui.label(f'₫ {self.order_data.get("total", 0):,}').classes(f'{Theme.TEXT_MONO} {Theme.TEXT_H5} font-extrabold text-[{Theme.TEXT_PRIMARY}]')
 
-                        # Payment method selection
-                        ui.element('div').classes('w-full h-px my-4').style(f'background: {Theme.BORDER_LIGHT};')
-                        ui.label('Payment Method').classes(f'{Theme.TEXT_H5} font-extrabold text-[{Theme.TEXT_PRIMARY}] mb-3')
+                            # Payment method selection
+                            ui.element('div').classes('w-full h-px my-4').style(f'background: {Theme.BORDER_LIGHT};')
+                            ui.label('Payment Method').classes(f'{Theme.TEXT_H5} font-extrabold text-[{Theme.TEXT_PRIMARY}] mb-3')
 
-                        payment_methods = [
-                            ('cod', 'Cash on Delivery', 'Pay when delivered', 'payments'),
-                            ('card', 'Credit/Debit Card', 'Visa, Mastercard, JCB', 'credit_card'),
-                            ('wallet', 'E-Wallet', 'MoMo, ZaloPay, VNPay', 'account_balance_wallet'),
-                        ]
+                            payment_methods = [
+                                ('cod', 'Cash on Delivery', 'Pay when delivered', 'payments'),
+                                ('card', 'Credit/Debit Card', 'Visa, Mastercard, JCB', 'credit_card'),
+                                ('wallet', 'E-Wallet', 'MoMo, ZaloPay, VNPay', 'account_balance_wallet'),
+                            ]
 
-                        for method_id, title, desc, icon in payment_methods:
-                            is_selected = method_id == self._selected_payment
-                            with ui.element('div').classes(
-                                f'w-full p-3 rounded-[10px] border cursor-pointer transition-all '
-                                f'{"border-[{Theme.PRIMARY}] bg-[{Theme.PRIMARY_SOFT}]" if is_selected else "border-[{Theme.BORDER_LIGHT}] hover:border-[{Theme.PRIMARY}] hover:bg-[{Theme.PRIMARY_SOFT}]"}'
-                            ).on('click', lambda m=method_id: self._select_payment(m)), \
-                                 ui.row().classes('w-full items-center justify-between'), \
-                                 ui.row().classes('items-center gap-3'):
+                            for method_id, title, desc, icon in payment_methods:
+                                is_selected = method_id == self._selected_payment
+                                with ui.element('div').classes(
+                                    f'w-full p-3 rounded-[10px] border cursor-pointer transition-all '
+                                    f'{"border-[{Theme.PRIMARY}] bg-[{Theme.PRIMARY_SOFT}]" if is_selected else "border-[{Theme.BORDER_LIGHT}] hover:border-[{Theme.PRIMARY}] hover:bg-[{Theme.PRIMARY_SOFT}]"}'
+                                ).on('click', lambda m=method_id: self._select_payment(m)), \
+                                     ui.row().classes('w-full items-center justify-between'), \
+                                     ui.row().classes('items-center gap-3'):
                                         ui.icon(icon, size='lg').classes(f'text-[{Theme.PRIMARY if is_selected else Theme.TEXT_MUTED}]')
                                         with ui.column().classes('gap-0.5'):
                                             ui.label(title).classes(f'{Theme.TEXT_BODY} font-extrabold text-[{Theme.TEXT_PRIMARY}]')
                                             ui.label(desc).classes(f'{Theme.TEXT_CAPTION} text-[{Theme.TEXT_MUTED}]')
 
-                                    if is_selected:
-                                        ui.icon('check_circle', size='lg').classes(f'text-[{Theme.PRIMARY}]')
-                                    else:
-                                        ui.icon('radio_button_unchecked', size='lg').classes(f'text-[{Theme.TEXT_MUTED}]')
+                                        if is_selected:
+                                            ui.icon('check_circle', size='lg').classes(f'text-[{Theme.PRIMARY}]')
+                                        else:
+                                            ui.icon('radio_button_unchecked', size='lg').classes(f'text-[{Theme.TEXT_MUTED}]')
 
-                        # Continue button
-                        ui.button(
-                            'Continue to Review',
-                            on_click=lambda: self.on_continue(self._selected_payment) if self.on_continue else None,
-                            icon='arrow_forward'
-                        ).classes(
-                            f'w-full {Theme.get_button_classes("primary", "lg", True)} py-3 text-base mt-6'
-                        ).style('font-size: 14px; padding-top: 14px; padding-bottom: 14px;')
+                            # Continue button
+                            ui.button(
+                                'Continue to Review',
+                                on_click=lambda: self.on_continue(self._selected_payment) if self.on_continue else None,
+                                icon='arrow_forward'
+                            ).classes(
+                                f'w-full {Theme.get_button_classes("primary", "lg", True)} py-3 text-base mt-6'
+                            ).style('font-size: 14px; padding-top: 14px; padding-bottom: 14px;')
 
-                        # Back button
-                        ui.button(
-                            'Back to Address',
-                            on_click=lambda: self.on_back() if self.on_back else None
-                        ).props('flat').classes(
-                            f'w-full {Theme.TEXT_BODY_SM} font-extrabold mt-3'
-                        ).style(f'color: {Theme.TEXT_SECONDARY};')
+                            # Back button
+                            ui.button(
+                                'Back to Address',
+                                on_click=lambda: self.on_back() if self.on_back else None
+                            ).props('flat').classes(
+                                f'w-full {Theme.TEXT_BODY_SM} font-extrabold mt-3'
+                            ).style(f'color: {Theme.TEXT_SECONDARY};')
 
         return self
 

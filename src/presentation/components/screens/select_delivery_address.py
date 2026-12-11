@@ -126,11 +126,11 @@ class SelectDeliveryAddressScreen:
                     if addr.get('detail'):
                         ui.label(addr.get('detail')).classes(f'{Theme.TEXT_BODY_SM} text-[{Theme.TEXT_MUTED}]')
 
-                # Radio indicator
-                if is_selected:
-                    ui.icon('check_circle', size='xl').classes(f'text-[{Theme.PRIMARY}]')
-                else:
-                    ui.icon('radio_button_unchecked', size='xl').classes(f'text-[{Theme.TEXT_MUTED}]')
+                    # Radio indicator
+                    if is_selected:
+                        ui.icon('check_circle', size='xl').classes(f'text-[{Theme.PRIMARY}]')
+                    else:
+                        ui.icon('radio_button_unchecked', size='xl').classes(f'text-[{Theme.TEXT_MUTED}]')
 
     def _select_address(self, addr: dict):
         self._selected_address_id = addr.get('id')

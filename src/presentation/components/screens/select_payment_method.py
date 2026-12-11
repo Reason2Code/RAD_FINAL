@@ -98,7 +98,7 @@ class SelectPaymentMethodScreen:
 
                     ui.label('Order Summary').classes(f'{Theme.TEXT_H5} font-extrabold text-[{Theme.TEXT_PRIMARY}] mb-4')
 
-                        with ui.column().classes('w-full gap-3'):
+                    with ui.column().classes('w-full gap-3'):
                             with ui.row().classes('w-full items-center justify-between'):
                                 ui.label('Order Total').classes(f'{Theme.TEXT_BODY} text-[{Theme.TEXT_SECONDARY}]')
                                 ui.label(f'₫ {self.order_total:,}').classes(f'{Theme.TEXT_MONO} {Theme.TEXT_H5} font-extrabold text-[{Theme.TEXT_PRIMARY}]')
@@ -109,22 +109,22 @@ class SelectPaymentMethodScreen:
                                 ui.label('Amount to Pay').classes(f'{Theme.TEXT_H5} font-extrabold text-[{Theme.TEXT_PRIMARY}]')
                                 ui.label(f'₫ {self.order_total:,}').classes(f'{Theme.TEXT_MONO} {Theme.TEXT_H5} font-extrabold text-[{Theme.TEXT_PRIMARY}]')
 
-                        # Continue button
-                        ui.button(
-                            'Continue to Review',
-                            on_click=lambda: self.on_continue(self._selected_method) if self.on_continue else None,
-                            icon='arrow_forward'
-                        ).classes(
-                            f'w-full {Theme.get_button_classes("primary", "lg", True)} py-3 text-base mt-6'
-                        ).style('font-size: 14px; padding-top: 14px; padding-bottom: 14px;')
+                    # Continue button
+                    ui.button(
+                        'Continue to Review',
+                        on_click=lambda: self.on_continue(self._selected_method) if self.on_continue else None,
+                        icon='arrow_forward'
+                    ).classes(
+                        f'w-full {Theme.get_button_classes("primary", "lg", True)} py-3 text-base mt-6'
+                    ).style('font-size: 14px; padding-top: 14px; padding-bottom: 14px;')
 
-                        # Back button
-                        ui.button(
-                            'Back to Address',
-                            on_click=lambda: self.on_back() if self.on_back else None
-                        ).props('flat').classes(
-                            f'w-full {Theme.TEXT_BODY_SM} font-extrabold mt-3'
-                        ).style(f'color: {Theme.TEXT_SECONDARY};')
+                    # Back button
+                    ui.button(
+                        'Back to Address',
+                        on_click=lambda: self.on_back() if self.on_back else None
+                    ).props('flat').classes(
+                        f'w-full {Theme.TEXT_BODY_SM} font-extrabold mt-3'
+                    ).style(f'color: {Theme.TEXT_SECONDARY};')
 
         return self
 
@@ -140,39 +140,39 @@ class SelectPaymentMethodScreen:
         ).on('click', lambda m=method['id']: self._select_method(m)), \
              ui.row().classes('w-full items-center justify-between gap-4'), \
              ui.row().classes('items-center gap-4'):
-                    # Icon
-                    ui.element('div').classes(
-                        f'w-12 h-12 rounded-[10px] flex items-center justify-center '
-                        f'{"bg-[{Theme.PRIMARY}]" if is_selected else f"bg-[{Theme.SUBTLE_BG}]"}'
-                    ).style(f'color: {Theme.PRIMARY if is_selected else Theme.TEXT_SECONDARY};') \
-                        .add(ui.icon(method['icon'], size='lg'))
+                # Icon
+                ui.element('div').classes(
+                    f'w-12 h-12 rounded-[10px] flex items-center justify-center '
+                    f'{"bg-[{Theme.PRIMARY}]" if is_selected else f"bg-[{Theme.SUBTLE_BG}]"}'
+                ).style(f'color: {Theme.PRIMARY if is_selected else Theme.TEXT_SECONDARY};') \
+                    .add(ui.icon(method['icon'], size='lg'))
 
-                    # Info
-                    with ui.column().classes('gap-0.5'):
-                        with ui.row().classes('items-center gap-2'):
-                            ui.label(method['title']).classes(f'{Theme.TEXT_BODY} font-extrabold text-[{Theme.TEXT_PRIMARY}]')
-                            if method['badge']:
-                                badge_colors = {
-                                    'success': (Theme.SUCCESS_BG, Theme.SUCCESS_TEXT),
-                                    'warning': (Theme.WARNING_BG, Theme.WARNING_TEXT),
-                                    'info': (Theme.INFO_BG, Theme.INFO_TEXT),
-                                }
-                                bg, text = badge_colors.get(method['badge_variant'], badge_colors['success'])
-                                ui.html(f'''
-                                    <span style="
-                                        display: inline-flex;
-                                        align-items: center;
-                                        padding: 2px 6px;
-                                        background: {bg};
-                                        border: 1px solid {bg};
-                                        border-radius: 999px;
-                                        color: {text};
-                                        font-size: 10px;
-                                        font-weight: 700;
-                                    ">{method['badge']}</span>
-                                ''')
+                # Info
+                with ui.column().classes('gap-0.5'):
+                    with ui.row().classes('items-center gap-2'):
+                        ui.label(method['title']).classes(f'{Theme.TEXT_BODY} font-extrabold text-[{Theme.TEXT_PRIMARY}]')
+                        if method['badge']:
+                            badge_colors = {
+                                'success': (Theme.SUCCESS_BG, Theme.SUCCESS_TEXT),
+                                'warning': (Theme.WARNING_BG, Theme.WARNING_TEXT),
+                                'info': (Theme.INFO_BG, Theme.INFO_TEXT),
+                            }
+                            bg, text = badge_colors.get(method['badge_variant'], badge_colors['success'])
+                            ui.html(f'''
+                                <span style="
+                                    display: inline-flex;
+                                    align-items: center;
+                                    padding: 2px 6px;
+                                    background: {bg};
+                                    border: 1px solid {bg};
+                                    border-radius: 999px;
+                                    color: {text};
+                                    font-size: 10px;
+                                    font-weight: 700;
+                                ">{method['badge']}</span>
+                            ''')
 
-                        ui.label(method['desc']).classes(f'{Theme.TEXT_BODY_SM} text-[{Theme.TEXT_MUTED}]')
+                    ui.label(method['desc']).classes(f'{Theme.TEXT_BODY_SM} text-[{Theme.TEXT_MUTED}]')
 
                 # Radio
                 if is_selected:

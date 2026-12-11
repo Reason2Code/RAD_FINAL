@@ -58,57 +58,57 @@ class VerifyOTPScreen:
             card.__enter__()
 
             # Header with back button
-                with ui.row().classes('w-full items-center justify-between mb-4'):
-                    ui.button(icon='arrow_back', on_click=lambda: self.on_back() if self.on_back else None).props(
-                        'flat round dense'
+            with ui.row().classes('w-full items-center justify-between mb-4'):
+                ui.button(icon='arrow_back', on_click=lambda: self.on_back() if self.on_back else None).props(
+                    'flat round dense'
                     ).classes(f'text-[{Theme.TEXT_SECONDARY}] hover:bg-[{Theme.MUTED_BG}]')
+                    
+                with ui.column().classes('flex-1 items-center gap-2'):
+                    ui.label('Verify Your Account').classes(f'{Theme.TEXT_H3} font-extrabold text-[{Theme.TEXT_PRIMARY}]')
+                    ui.label('Enter the 6-digit code sent to your phone').classes(f'{Theme.TEXT_BODY_SM} text-[{Theme.TEXT_SECONDARY}]')
 
-                    with ui.column().classes('flex-1 items-center gap-2'):
-                        ui.label('Verify Your Account').classes(f'{Theme.TEXT_H3} font-extrabold text-[{Theme.TEXT_PRIMARY}]')
-                        ui.label('Enter the 6-digit code sent to your phone').classes(f'{Theme.TEXT_BODY_SM} text-[{Theme.TEXT_SECONDARY}]')
+            # Stepper - step 2 active
+            Stepper(steps=['Account Info', 'Verify OTP'], current=1)
 
-                # Stepper - step 2 active
-                Stepper(steps=['Account Info', 'Verify OTP'], current=1)
+            # OTP Input boxes
+            with ui.column().classes('w-full gap-4 mt-6'):
+                ui.label('One-Time Password').classes(f'{Theme.TEXT_BODY_SM} font-extrabold text-[{Theme.TEXT_SECONDARY}]')
 
-                # OTP Input boxes
-                with ui.column().classes('w-full gap-4 mt-6'):
-                    ui.label('One-Time Password').classes(f'{Theme.TEXT_BODY_SM} font-extrabold text-[{Theme.TEXT_SECONDARY}]')
+                with ui.row().classes('w-full justify-center gap-2'):
+                    for i in range(6):
+                        inp = ui.input(
+                                  placeholder='',
+                                  validation={'Max 1 digit': lambda v: len(v) <= 1}
+                                  ).props('type=tel maxlength=1 dense outlined square').classes(
+                                  f'w-12 h-14 text-center {Theme.TEXT_H2} font-extrabold text-[{Theme.TEXT_PRIMARY}] '
+                                  f'{Theme.INPUT_BASE} {Theme.INPUT_FOCUS}'
+                                  ).style('font-size: 24px;')
+                        self._otp_inputs.append(inp)
 
-                    with ui.row().classes('w-full justify-center gap-2'):
-                        for i in range(6):
-                            inp = ui.input(
-                                placeholder='',
-                                validation={'Max 1 digit': lambda v: len(v) <= 1}
-                            ).props('type=tel maxlength=1 dense outlined square').classes(
-                                f'w-12 h-14 text-center {Theme.TEXT_H2} font-extrabold text-[{Theme.TEXT_PRIMARY}] '
-                                f'{Theme.INPUT_BASE} {Theme.INPUT_FOCUS}'
-                            ).style('font-size: 24px;')
-                            self._otp_inputs.append(inp)
+                        # Auto-focus next input
+                        def make_handler(idx: int):
+                            def handler(e):
+                                if e.value and idx < 5:
+                                    self._otp_inputs[idx + 1].focus()
+                            return handler
 
-                            # Auto-focus next input
-                            def make_handler(idx: int):
-                                def handler(e):
-                                    if e.value and idx < 5:
-                                        self._otp_inputs[idx + 1].focus()
-                                return handler
+                        inp.on('update:model-value', make_handler(i))
 
-                            inp.on('update:model-value', make_handler(i))
-
-                    # Resend timer
-                    with ui.row().classes('w-full justify-center gap-1 mt-4'):
-                        ui.label('Didn\'t receive the code?').classes(f'{Theme.TEXT_BODY_SM} text-[{Theme.TEXT_SECONDARY}]')
-                        self._resend_btn = ui.button('Resend in 00:30', on_click=lambda: self.on_resend() if self.on_resend else None).props(
-                            'flat'
+                # Resend timer
+                with ui.row().classes('w-full justify-center gap-1 mt-4'):
+                    ui.label('Didn\'t receive the code?').classes(f'{Theme.TEXT_BODY_SM} text-[{Theme.TEXT_SECONDARY}]')
+                    self._resend_btn = ui.button('Resend in 00:30', on_click=lambda: self.on_resend() if self.on_resend else None).props(
+                        'flat'
                         ).classes(f'{Theme.TEXT_BODY_SM} font-extrabold').style(f'color: {Theme.TEXT_MUTED};')
-                        self._resend_btn.props('disabled')
+                    self._resend_btn.props('disabled')
 
-                    # Verify button
-                    ui.button(
-                        'Verify & Continue',
-                        on_click=lambda: self.on_verify(self._get_otp()) if self.on_verify else None,
-                        icon='verified'
+                # Verify button
+                ui.button(
+                    'Verify & Continue',
+                    on_click=lambda: self.on_verify(self._get_otp()) if self.on_verify else None,
+                    icon='verified'
                     ).classes(
-                        f'w-full {Theme.get_button_classes("primary", "lg", True)} py-3 text-base mt-6'
+                    f'w-full {Theme.get_button_classes("primary", "lg", True)} py-3 text-base mt-6'
                     ).style('font-size: 14px; padding-top: 14px; padding-bottom: 14px;')
 
         return self
