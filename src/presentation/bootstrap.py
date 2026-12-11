@@ -246,6 +246,15 @@ def seed_data() -> RepositoryBundle:
         brands=brands_repo,
         items=items_repo,
     )
+
+    # Seed demo shippers (mirror fulfillment_schema.sql seed) so the demo
+    # shipper sign-in (SHP-001 / SHP-002) can accept dispatches out of the box.
+    for s in (
+        Shipper("SHP-001", "Le Minh Tuan", "0909888777", "59X3-123.45", 10.7780, 106.7015),
+        Shipper("SHP-002", "Tran Hoang Nam", "0912333444", "59D2-987.65", 10.7810, 106.6950),
+    ):
+        bundle.deliveries.save_shipper(s)
+
     return bundle
 
 

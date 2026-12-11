@@ -41,6 +41,7 @@ class Theme:
     BACKGROUND = '#f4f5f7'
     SURFACE = '#ffffff'
     SUBTLE_BG = '#f8f9fb'
+    BG_SUBTLE = SUBTLE_BG  # alias used in reporting_dashboard_view.py
     MUTED_BG = '#eef0f4'
 
     # Brand (Primary)

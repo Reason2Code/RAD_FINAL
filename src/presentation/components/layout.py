@@ -186,7 +186,9 @@ class Layout:
 
         # Footer (must be top-level) - Mobile First: smaller padding
         if self._show_footer:
-            with ui.footer().classes('bg-white border-t border-gray-200') as footer:
+            # fixed=False: footer stays attached to the page and scrolls with the content,
+            # instead of being pinned to the bottom of the viewport (Quasar default).
+            with ui.footer(fixed=False).classes('bg-white border-t border-gray-200') as footer:
                 with ui.row().classes(f'{Theme.CONTAINER} py-3 justify-center'):
                     ui.label('© 2026 SaigonBite - Online Food Delivery Hub Platform').classes('text-xs sm:text-sm text-gray-500')
 

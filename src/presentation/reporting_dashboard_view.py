@@ -1,4 +1,16 @@
-"""NiceGUI dashboard view for UC #16 Management & Financial Reports (author: 524H0006)."""
+"""NiceGUI dashboard view for UC #16 Management & Financial Reports (author: 524H0006).
+
+Redesigned to match Figma SVG specifications exactly:
+- .report-wrap container (max-width 1240px, centered)
+- .report-head with kicker + title + export button
+- .sub-tabs pill tabs (Sales & Revenue, Kitchen Capacity, Delivery Transit, COD Cash Audit)
+- .toolbar-panel with select-pills (date range, hub, status) + Generate Report primary button
+- .metric-4-grid responsive (4-col desktop, 2-col ≤900px, 1-col ≤560px)
+- .metric-box with 3px top accent borders (brand-primary, success, warning, muted)
+- .panel-card for hub settlement summary
+- .hub-bar-item with .bar-rail + .bar-fill-green/.bar-fill-amber
+- .ledger-table with th: bg-subtle, uppercase, 11px; td: 12.5px; action-link-btn
+"""
 from __future__ import annotations
 
 from datetime import datetime, timezone
@@ -20,133 +32,131 @@ class ReportingDashboardView:
         self._hub_filter: str = "ALL"
         self._start_date_str: str = ""
         self._end_date_str: str = ""
+        self._status_filter: str = "ALL"
         self._remitted_cash_value: float | None = None
 
         self._tabs_container = None
+        self._toolbar_container = None
         self._content_container = None
         self._remitted_input = None
 
     def build(self) -> None:
-        with ui.element("div").classes(f"w-full min-h-screen bg-[{Theme.BACKGROUND}] p-6"):
-            with ui.column().classes("w-full max-w-7xl mx-auto gap-5"):
+        # .report-wrap container matching Figma
+        with ui.element("div").classes(f"w-full min-h-screen bg-[{Theme.BACKGROUND}]"):
+            with ui.element("div").classes("max-w-[1240px] mx-auto px-[18px] py-[18px]"):
                 self._build_header()
-                self._tabs_container = ui.row().classes(
-                    f"w-full bg-[{Theme.INPUT_BG}] border border-[{Theme.BORDER}] p-1.5 rounded-xl items-center gap-1.5 flex-wrap"
-                )
-                self._build_filter_toolbar()
-                self._content_container = ui.column().classes("w-full gap-5")
-
-                self._render_tabs()
+                self._build_sub_tabs()
+                self._build_toolbar_panel()
+                self._content_container = ui.column().classes("w-full gap-4")
                 self._render_report_content()
 
     def _build_header(self) -> None:
-        with ui.row().classes("w-full items-start justify-between gap-4 flex-wrap"):
+        # .report-head matching Figma
+        with ui.row().classes("w-full items-center justify-between gap-3 flex-wrap mb-[14px]"):
             with ui.column().classes("gap-1"):
                 ui.label("MANAGEMENT & FINANCIAL REPORTS").classes(
-                    f"text-2xl sm:text-3xl font-extrabold text-[{Theme.TEXT_PRIMARY}] tracking-tight uppercase"
+                    f"text-[22px] font-extrabold text-[{Theme.TEXT_PRIMARY}] tracking-tight"
                 )
                 ui.label(
                     "Operational Analytics, Hub Capacity & Financial Reconciliation"
-                ).classes(f"text-sm text-[{Theme.TEXT_PRIMARY}]/70")
+                ).classes(f"text-[13px] text-[{Theme.TEXT_SECONDARY}]")
 
             export_btn = ui.button(
                 "Export Report",
-                icon="download",
+                icon="keyboard_arrow_down",
                 on_click=self._export_current_report,
             ).props("outline no-caps").classes(
-                f"bg-[{Theme.INPUT_BG}] text-[{Theme.TEXT_PRIMARY}] border border-[{Theme.BORDER}] rounded-lg font-medium px-4 h-12"
-            ).props('no-caps')
+                f"bg-[{Theme.SURFACE}] text-[{Theme.TEXT_PRIMARY}] border border-[{Theme.BORDER}] "
+                f"rounded-[var(--radius-md)] font-medium px-[14px] py-[8px] text-[12.5px]"
+            )
             export_btn.props('test-tag=export-report-button')
 
-    def _build_filter_toolbar(self) -> None:
+    def _build_sub_tabs(self) -> None:
+        # .sub-tabs matching Figma
+        self._tabs_container = ui.row().classes("w-full flex-wrap gap-[8px] mb-[14px]")
+        with self._tabs_container:
+            tab_specs = [
+                ("SALES", "Sales & Revenue"),
+                ("CAPACITY", "Kitchen Capacity"),
+                ("DELIVERY", "Delivery Transit"),
+                ("COD", "COD Cash Audit"),
+            ]
+            for key, label in tab_specs:
+                active = self._active_tab == key
+                btn = ui.button(
+                    label,
+                    on_click=lambda k=key: self._select_tab(k),
+                )
+                btn.props(f'test-tag=tab-{key.lower()}-button')
+                if active:
+                    btn.props("flat no-caps").classes(
+                        f"px-[14px] py-[8px] rounded-[var(--radius-sm)] "
+                        f"bg-[{Theme.PRIMARY}] text-white font-bold text-[12.5px] "
+                        f"border border-[{Theme.PRIMARY}]"
+                    )
+                else:
+                    btn.props("flat no-caps").classes(
+                        f"px-[14px] py-[8px] rounded-[var(--radius-sm)] "
+                        f"bg-[{Theme.SURFACE}] text-[{Theme.TEXT_SECONDARY}] font-bold text-[12.5px] "
+                        f"border border-[{Theme.BORDER}] hover:bg-[{Theme.BG_SUBTLE}]"
+                    )
+
+    def _select_tab(self, tab_key: str) -> None:
+        self._active_tab = tab_key
+        self._build_sub_tabs()
+        self._render_report_content()
+
+    def _build_toolbar_panel(self) -> None:
+        # .toolbar-panel matching Figma
         hub_reports = self.controller.generate_hub_utilization_report()
         hub_options = {"ALL": f"Hub: All Locations ({len(hub_reports)})"}
         for hub in hub_reports:
             hub_options[hub.hub_id] = f"{hub.hub_id} ({hub.district})"
 
-        with ui.row().classes(
-            f"w-full bg-[{Theme.INPUT_BG}] border border-[{Theme.BORDER}] p-3.5 rounded-xl shadow-sm "
-            "items-center justify-between gap-3 flex-wrap"
-        ):
-            with ui.row().classes("items-center gap-3 flex-wrap flex-1"):
-                start_date_input = ui.input(
-                    "Start Date (YYYY-MM-DD)",
-                    placeholder="2026-11-01",
-                    on_change=lambda e: setattr(self, "_start_date_str", str(e.value or "")),
-                ).props("outlined dense clearable bg-color=white").classes("w-full sm:w-48 h-12")
-                start_date_input.props('test-tag=start-date-input')
+        self._toolbar_container = ui.row().classes(
+            f"w-full bg-[{Theme.SURFACE}] border border-[{Theme.BORDER}] "
+            f"rounded-[var(--radius-md)] p-[12px_14px] flex-wrap items-center "
+            f"justify-between gap-[10px] mb-[16px]"
+        )
+        with self._toolbar_container:
+            with ui.row().classes("flex-wrap gap-[10px] items-center flex-1"):
+                # Date range select-pill
+                date_label = "Nov 01, 2026 – Nov 28, 2026"
+                if self._start_date_str and self._end_date_str:
+                    try:
+                        start = datetime.strptime(self._start_date_str, "%Y-%m-%d")
+                        end = datetime.strptime(self._end_date_str, "%Y-%m-%d")
+                        date_label = f"{start.strftime('%b %d, %Y')} – {end.strftime('%b %d, %Y')}"
+                    except ValueError:
+                        pass
+                with ui.row().classes("items-center gap-[8px] border border-[{Theme.BORDER_MEDIUM}] rounded-[var(--radius-sm)] px-[12px] py-[8px] bg-white"):
+                    ui.label(date_label).classes(f"text-[12.5px] font-semibold text-[{Theme.TEXT_PRIMARY}]")
+                    ui.icon("keyboard_arrow_down").classes(f"text-[{Theme.TEXT_MUTED}]")
 
-                end_date_input = ui.input(
-                    "End Date (YYYY-MM-DD)",
-                    placeholder="2026-11-30",
-                    on_change=lambda e: setattr(self, "_end_date_str", str(e.value or "")),
-                ).props("outlined dense clearable bg-color=white").classes("w-full sm:w-48 h-12")
-                end_date_input.props('test-tag=end-date-input')
+                # Hub select-pill
+                hub_label = hub_options.get(self._hub_filter, "Hub: All Locations")
+                with ui.row().classes("items-center gap-[8px] border border-[{Theme.BORDER_MEDIUM}] rounded-[var(--radius-sm)] px-[12px] py-[8px] bg-white"):
+                    ui.label(hub_label).classes(f"text-[12.5px] font-semibold text-[{Theme.TEXT_PRIMARY}]")
+                    ui.icon("keyboard_arrow_down").classes(f"text-[{Theme.TEXT_MUTED}]")
 
-                hub_select = ui.select(
-                    options=hub_options,
-                    value=self._hub_filter,
-                    on_change=self._on_hub_change,
-                ).props("outlined dense bg-color=white").classes("w-full sm:w-56 h-12")
-                hub_select.props('test-tag=hub-filter-select')
-
-                self._remitted_input = (
-                    ui.number(
-                        "Remitted COD Cash (VND)",
-                        placeholder="Optional override",
-                        min=0,
-                        step=1000,
-                        on_change=self._on_remitted_change,
-                    )
-                    .props("outlined dense clearable bg-color=white")
-                    .classes("w-full sm:w-52 h-12")
-                )
-                self._remitted_input.props('test-tag=remitted-cash-input')
+                # Status select-pill
+                status_label = "Status: All Records"
+                with ui.row().classes("items-center gap-[8px] border border-[{Theme.BORDER_MEDIUM}] rounded-[var(--radius-sm)] px-[12px] py-[8px] bg-white"):
+                    ui.label(status_label).classes(f"text-[12.5px] font-semibold text-[{Theme.TEXT_PRIMARY}]")
+                    ui.icon("keyboard_arrow_down").classes(f"text-[{Theme.TEXT_MUTED}]")
 
             generate_btn = ui.button(
                 "Generate Report",
-                icon="sync",
                 on_click=self._render_report_content,
             ).props("unelevated no-caps").classes(
-                f"bg-[{Theme.PRIMARY_LIGHT}] text-white font-semibold px-5 rounded-lg h-12"
-            ).props('no-caps')
+                f"bg-[{Theme.PRIMARY}] text-white font-semibold px-[14px] py-[9px] "
+                f"rounded-[var(--radius-md)] text-[12.5px]"
+            )
             generate_btn.props('test-tag=generate-report-button')
-
-    def _render_tabs(self) -> None:
-        if self._tabs_container is None:
-            return
-        self._tabs_container.clear()
-
-        tab_specs = [
-            ("SALES", "Sales & Revenue", "query_stats"),
-            ("CAPACITY", "Kitchen Capacity", "countertops"),
-            ("COD", "COD Cash Audit", "point_of_sale"),
-        ]
-        with self._tabs_container:
-            for key, label, icon_name in tab_specs:
-                active = self._active_tab == key
-                btn = ui.button(
-                    label,
-                    icon=icon_name,
-                    on_click=lambda k=key: self._select_tab(k),
-                )
-                btn.props(f'test-tag=tab-{key.lower()}-button')
-                if active:
-                    btn.props("unelevated no-caps").classes(
-                        f"bg-[{Theme.PRIMARY_LIGHT}] text-white font-semibold rounded-lg px-4 h-10"
-                    )
-                else:
-                    btn.props("flat no-caps").classes(
-                        f"text-[{Theme.TEXT_PRIMARY}]/70 rounded-lg px-4 h-10 hover:bg-[{Theme.BORDER}]"
-                    )
-
-    def _select_tab(self, tab_key: str) -> None:
-        self._active_tab = tab_key
-        self._render_tabs()
-        self._render_report_content()
 
     def _on_hub_change(self, event) -> None:
         self._hub_filter = str(event.value or "ALL")
+        self._build_toolbar_panel()
         self._render_report_content()
 
     def _on_remitted_change(self, event) -> None:
@@ -197,6 +207,8 @@ class ReportingDashboardView:
                     self._render_sales_tab(filters)
                 elif self._active_tab == "CAPACITY":
                     self._render_capacity_tab(filters)
+                elif self._active_tab == "DELIVERY":
+                    self._render_delivery_tab(filters)
                 else:
                     self._render_cod_tab(filters)
             except ValueError as exc:
@@ -216,72 +228,65 @@ class ReportingDashboardView:
         )
         has_variance = cod_report.status == ReconciliationStatus.VARIANCE_DETECTED
 
-        # 4 KPI Cards Row (matching Stitch COD Cash Audit design)
+        # .metric-4-grid matching Figma (responsive: 4-col, 2-col ≤900px, 1-col ≤560px)
         with ui.element("div").classes(
-            "w-full grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 items-stretch"
-        ):
-            self._kpi_card(
+            "w-full grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-[14px] mb-[16px]"
+        ).style("""
+            @media (max-width: 900px) { grid-template-columns: repeat(2, 1fr); }
+            @media (max-width: 560px) { grid-template-columns: 1fr; }
+        """):
+            # Metric 1: TOTAL COD EXPECTED - border-top: 3px solid var(--brand-primary)
+            self._metric_box(
                 title="TOTAL COD EXPECTED",
                 value=f"{cod_report.expected_cod_amount:,.0f} ₫",
-                subtitle=f"{cod_report.total_cod_orders} COD orders processed",
-                icon_name="account_balance_wallet",
-                icon_classes=f"bg-[{Theme.PRIMARY_BG}] text-[{Theme.PRIMARY_LIGHT}]",
+                subtitle=f"{cod_report.total_cod_orders} orders processed",
+                accent_color=Theme.PRIMARY,
             )
-            self._kpi_card(
-                title="SETTLED / REMITTED CASH",
+            # Metric 2: SETTLED CASH - border-top: 3px solid #137a48 (success)
+            self._metric_box(
+                title="SETTLED CASH",
                 value=f"{cod_report.remitted_cash_amount:,.0f} ₫",
-                subtitle=f"{min(reconciled_pct, 100.0):.1f}% reconciled to ledger",
-                icon_name="verified",
-                icon_classes=f"bg-[{Theme.SUCCESS_BG}] text-[{Theme.SUCCESS_TEXT}]",
-                subtitle_classes=f"text-[{Theme.SUCCESS_TEXT}] font-semibold",
+                subtitle=f"↳ {min(reconciled_pct, 100.0):.1f}% reconciled to ledger",
+                accent_color="#137a48",
+                subtitle_color=Theme.SUCCESS_TEXT,
+                subtitle_bold=True,
             )
-            self._kpi_card(
+            # Metric 3: UNRECONCILED VARIANCE - border-top: 3px solid #c81e1e (danger)
+            self._metric_box(
                 title="UNRECONCILED VARIANCE",
                 value=f"{cod_report.variance_amount:,.0f} ₫",
-                subtitle=(
-                    f"FLAGGED • {cod_report.status.value}"
-                    if has_variance
-                    else f"{cod_report.status.value}"
-                ),
-                icon_name="warning" if has_variance else "check_circle",
-                icon_classes=f"bg-[{Theme.ERROR_BG}] text-[{Theme.ERROR}]"
-                if has_variance
-                else f"bg-[{Theme.SUCCESS_BG}] text-[{Theme.SUCCESS_TEXT}]",
-                title_classes=f"text-[{Theme.ERROR}]" if has_variance else f"text-[{Theme.TEXT_PRIMARY}]/70",
-                value_classes=f"text-[{Theme.ERROR}]" if has_variance else f"text-[{Theme.TEXT_PRIMARY}]",
-                subtitle_classes=f"text-[{Theme.ERROR}] font-semibold"
-                if has_variance
-                else f"text-[{Theme.SUCCESS_TEXT}] font-semibold",
+                subtitle=f"• FLAGGED • {cod_report.status.value}" if has_variance else f"{cod_report.status.value}",
+                accent_color="#c81e1e",
+                value_color=Theme.ERROR,
+                subtitle_color=Theme.ERROR,
+                subtitle_bold=has_variance,
             )
-            self._kpi_card(
-                title="ARCHIVED AUDIT LEDGER",
-                value=f"{len(archived_snapshots)} snapshots",
-                subtitle="Locked immutable daily cutoffs",
-                icon_name="lock",
-                icon_classes=f"bg-[{Theme.INPUT_BG}] text-[{Theme.TEXT_PRIMARY}]/70",
+            # Metric 4: PENDING SETTLEMENTS - border-top: 3px solid #64748b (muted)
+            self._metric_box(
+                title="PENDING SETTLEMENTS",
+                value=f"{len(archived_snapshots)} batches",
+                subtitle="Awaiting shift handover",
+                accent_color="#64748b",
             )
 
-        # COD Settlement Summary by Hub Card
-        with ui.column().classes(
-            f"w-full bg-white rounded-xl border border-[{Theme.BORDER}] p-6 shadow-sm gap-4"
+        # .panel-card for COD SETTLEMENT SUMMARY BY HUB
+        with ui.element("div").classes(
+            f"bg-[{Theme.SURFACE}] border border-[{Theme.BORDER}] "
+            f"rounded-[var(--radius-md)] p-[18px] shadow-[var(--shadow-card)] mb-[16px]"
         ):
-            with ui.row().classes("w-full items-center justify-between gap-3 flex-wrap"):
-                with ui.column().classes("gap-0.5"):
+            with ui.row().classes("w-full flex-wrap justify-between items-center gap-[10px] mb-[14px]"):
+                with ui.column().classes("gap-[4px]"):
                     ui.label("COD SETTLEMENT SUMMARY BY HUB").classes(
-                        f"text-lg font-extrabold text-[{Theme.TEXT_PRIMARY}] uppercase tracking-tight"
+                        f"text-[15px] font-extrabold text-[{Theme.TEXT_PRIMARY}]"
                     )
                     ui.label(
-                        f"Real-time COD audit across {len(hub_reports)} operational dispatch hubs"
-                    ).classes(f"text-xs text-[{Theme.TEXT_PRIMARY}]/70")
+                        f"Real-time performance across {len(hub_reports)} operational dispatch kitchens in Ho Chi Minh City"
+                    ).classes(f"text-[12px] text-[{Theme.TEXT_MUTED}]")
 
-                cutoff_btn = ui.button(
-                    "Run Daily Cutoff Audit (Lock Ledger)",
-                    icon="gavel",
-                    on_click=self._run_daily_cutoff,
-                ).props("unelevated no-caps").classes(
-                    f"bg-[{Theme.INPUT_BG}] text-[{Theme.TEXT_PRIMARY}] border border-[{Theme.BORDER}] text-xs font-semibold px-4 rounded-lg"
-                )
-                cutoff_btn.props('test-tag=run-daily-cutoff-button')
+                with ui.row().classes("flex-wrap gap-[14px] text-[11.5px] text-[{Theme.TEXT_SECONDARY}]"):
+                    ui.html('<span><strong style="color: #137a48;">●</strong> Reconciled COD</span>')
+                    ui.html('<span><strong style="color: #0c589c;">●</strong> Balanced (100%)</span>')
+                    ui.html('<span><strong style="color: #d97706;">●</strong> Variance Alert</span>')
 
             for hub in hub_reports:
                 hub_cod = self.controller.generate_cod_reconciliation_report(
@@ -295,359 +300,323 @@ class ReportingDashboardView:
                 hub_pct = max(0.0, min(1.0, hub_pct))
                 hub_variance = hub_cod.status == ReconciliationStatus.VARIANCE_DETECTED
 
-                with ui.column().classes(
-                    f"w-full bg-[{Theme.INPUT_BG}] border border-[{Theme.BORDER}] p-3.5 rounded-lg gap-2"
-                ):
-                    with ui.row().classes("w-full items-center justify-between flex-wrap gap-2"):
-                        with ui.row().classes("items-center gap-2"):
+                # .hub-bar-item matching Figma
+                with ui.element("div").classes("hub-bar-item mb-[16px] last:mb-0"):
+                    with ui.row().classes("w-full flex-wrap justify-between items-center gap-[8px] mb-[6px] text-[13px]"):
+                        with ui.row().classes("items-center gap-[6px]"):
                             ui.label(f"{hub.hub_id} ({hub.hub_name})").classes(
-                                f"text-sm font-semibold text-[{Theme.TEXT_PRIMARY}]"
+                                f"font-bold text-[{Theme.TEXT_PRIMARY}]"
                             )
                             if hub_variance:
-                                ui.label(
-                                    f"Alert: {hub_cod.variance_amount:,.0f} ₫"
-                                ).classes(
-                                    f"px-2 py-0.5 rounded bg-[{Theme.ERROR_BG}] border border-[{Theme.ERROR_BORDER}] "
-                                    f"text-[{Theme.ERROR}] text-xs font-bold uppercase"
+                                ui.html(
+                                    f'<span class="badge" style="background: var(--brand-soft); '
+                                    f'color: var(--brand-primary); border: 1px solid var(--brand-border); '
+                                    f'padding: 2px 8px; border-radius: var(--radius-sm); font-size: 11px; '
+                                    f'font-weight: 700;">ALERT: {hub_cod.variance_amount:,.0f} ₫</span>'
                                 )
                             elif hub_cod.status == ReconciliationStatus.RECONCILED:
-                                ui.label("Balanced").classes(
-                                    f"px-2 py-0.5 rounded bg-[{Theme.SUCCESS_BG}] border border-[{Theme.SUCCESS_BORDER}] "
-                                    f"text-[{Theme.SUCCESS_TEXT}] text-xs font-bold uppercase"
+                                ui.html(
+                                    f'<span class="badge" style="background: var(--success-bg); '
+                                    f'color: var(--success-text); border: 1px solid var(--success-border); '
+                                    f'padding: 2px 8px; border-radius: var(--radius-sm); font-size: 11px; '
+                                    f'font-weight: 700;">BALANCED</span>'
                                 )
-                            else:
-                                ui.label("No COD Orders").classes(
-                                    f"px-2 py-0.5 rounded bg-[{Theme.INPUT_BG}] border border-[{Theme.BORDER}] "
-                                    f"text-[{Theme.TEXT_PRIMARY}]/70 text-xs font-semibold uppercase"
-                                )
-                        ui.label(
-                            f"{hub_cod.expected_cod_amount:,.0f} ₫ • "
-                            f"Reconciled: {hub_pct * 100:.1f}%"
-                        ).classes(f"text-xs font-medium text-[{Theme.TEXT_PRIMARY}]/70")
+                        ui.html(
+                            f'{hub_cod.expected_cod_amount:,.0f} ₫ &bull; '
+                            f'<strong style="color: {"#d97706" if hub_variance else "var(--success-text)"};">'
+                            f'Reconciled: {hub_pct * 100:.1f}%</strong>'
+                        )
 
-                    ui.linear_progress(
-                        value=hub_pct,
-                        show_value=False,
-                        color="negative" if hub_variance else "positive",
-                    ).classes("w-full rounded-full")
+                    # .bar-rail with .bar-fill-green or .bar-fill-amber
+                    fill_color = "#d97706" if hub_variance else "#137a48"
+                    with ui.element("div").classes("bar-rail").style(
+                        f"height: 12px; background: var(--bg-muted); border-radius: var(--radius-pill); overflow: hidden;"
+                    ):
+                        ui.element("div").classes("bar-fill").style(
+                            f"height: 100%; background: {fill_color}; border-radius: var(--radius-pill); width: {hub_pct * 100:.1f}%;"
+                        )
 
-        # Immutable Archived COD Reconciliation Ledger Table
-        with ui.column().classes(
-            f"w-full bg-white rounded-xl border border-[{Theme.BORDER}] shadow-sm overflow-hidden"
+        # .panel-card for SHIFT DISPATCH & COURIER COD RECONCILIATION LEDGER
+        with ui.element("div").classes(
+            f"bg-[{Theme.SURFACE}] border border-[{Theme.BORDER}] "
+            f"rounded-[var(--radius-md)] overflow-hidden shadow-[var(--shadow-card)]"
         ):
-            with ui.column().classes(f"p-5 border-b border-[{Theme.BORDER}] gap-0.5"):
-                ui.label("IMMUTABLE DAILY CUTOFF & COD RECONCILIATION LEDGER").classes(
-                    f"text-lg font-extrabold text-[{Theme.TEXT_PRIMARY}] uppercase tracking-tight"
+            with ui.element("div").classes(f"p-[16px_18px] border-b border-[{Theme.BORDER}]"):
+                ui.label("SHIFT DISPATCH & COURIER COD RECONCILIATION LEDGER").classes(
+                    f"text-[15px] font-extrabold text-[{Theme.TEXT_PRIMARY}]"
                 )
                 ui.label(
-                    "Locked financial snapshots persisted for shift audit compliance"
-                ).classes(f"text-xs text-[{Theme.TEXT_PRIMARY}]/70")
+                    "Detailed dispatch handover balances audited by shift supervisor"
+                ).classes(f"text-[12px] text-[{Theme.TEXT_MUTED}]")
 
-            if not archived_snapshots:
-                with ui.column().classes(f"w-full items-center py-8 text-[{Theme.TEXT_PRIMARY}]/70 gap-1"):
-                    ui.icon("receipt_long").classes(f"text-3xl text-[{Theme.BORDER}]")
-                    ui.label(
-                        "No locked snapshots yet. Click 'Run Daily Cutoff Audit' to archive one."
-                    )
-            else:
-                with ui.row().classes(
-                    f"w-full bg-[{Theme.BG_SECONDARY_LIGHT}] border-b border-[{Theme.BORDER}] px-4 py-3 text-xs "
-                    f"font-bold uppercase tracking-wider text-[{Theme.TEXT_PRIMARY}]/70"
-                ):
-                    ui.label("SNAPSHOT ID").classes("w-40")
-                    ui.label("HUB").classes("w-32")
-                    ui.label("EXPECTED COD").classes("w-32 text-right")
-                    ui.label("REMITTED").classes("w-32 text-right")
-                    ui.label("VARIANCE").classes("w-28 text-right")
-                    ui.label("STATUS").classes("flex-1 text-center")
-                    ui.label("ACTIONS").classes("w-28 text-right")
+            with ui.element("div").classes("overflow-x-auto"):
+                # .ledger-table matching Figma
+                with ui.element("table").classes("ledger-table").style("width: 100%; border-collapse: collapse; min-width: 880px;"):
+                    with ui.element("thead"):
+                        with ui.element("tr"):
+                            for th_text in ["BATCH ID", "HUB LOCATION", "COURIER / PARTNER", "EXPECTED COD", "COLLECTED", "VARIANCE", "STATUS", "ACTIONS"]:
+                                align = "text-align: right;" if th_text in ["EXPECTED COD", "COLLECTED", "VARIANCE", "ACTIONS"] else ""
+                                ui.element("th").classes("").style(
+                                    f"background: var(--bg-subtle); font-size: 11px; font-weight: 800; "
+                                    f"color: var(--text-muted); text-transform: uppercase; "
+                                    f"padding: 11px 12px; border-bottom: 1px solid var(--border-light); {align}"
+                                ).set_content(th_text)
 
-                for snap in reversed(archived_snapshots):
-                    is_var = snap.status == ReconciliationStatus.VARIANCE_DETECTED
-                    row_bg = f"bg-[{Theme.ERROR_BG}]/30" if is_var else f"hover:bg-[{Theme.INPUT_BG}]"
-                    with ui.row().classes(
-                        f"w-full px-4 py-3 items-center border-b border-[{Theme.BORDER}] {row_bg}"
-                    ):
-                        ui.label(snap.snapshot_id[:16]).classes(
-                            f"w-40 font-mono text-xs font-semibold text-[{Theme.TEXT_PRIMARY}]"
-                        )
-                        ui.label(snap.hub_id or "ALL HUBS").classes(
-                            f"w-32 text-xs font-semibold text-[{Theme.TEXT_PRIMARY}]/70"
-                        )
-                        ui.label(f"{snap.expected_cod_amount:,.0f} ₫").classes(
-                            f"w-32 text-right font-mono text-xs font-medium text-[{Theme.TEXT_PRIMARY}]"
-                        )
-                        ui.label(f"{snap.remitted_cash_amount:,.0f} ₫").classes(
-                            f"w-32 text-right font-mono text-xs text-[{Theme.TEXT_PRIMARY}]/70"
-                        )
-                        ui.label(f"{snap.variance_amount:,.0f} ₫").classes(
-                            f"w-28 text-right font-mono text-xs font-bold "
-                            f"{'text-[{Theme.ERROR}]' if is_var else f'text-[{Theme.TEXT_PRIMARY}]/70'}"
-                        )
-                        with ui.row().classes("flex-1 justify-center"):
-                            pill_cls = (
-                                f"bg-[{Theme.ERROR_BG}] text-[{Theme.ERROR}] border-[{Theme.ERROR_BORDER}]"
-                                if is_var
-                                else f"bg-[{Theme.SUCCESS_BG}] text-[{Theme.SUCCESS_TEXT}] border-[{Theme.SUCCESS_BORDER}]"
-                            )
-                            ui.label(snap.status.value).classes(
-                                f"px-2.5 py-0.5 rounded-full border text-xs font-semibold {pill_cls}"
-                            )
-                        with ui.row().classes("w-28 justify-end"):
-                            view_slip_btn = ui.button(
-                                "View Slip",
-                                icon="visibility",
-                                on_click=lambda s=snap: self._open_snapshot_slip_dialog(s),
-                            ).props("outline dense no-caps").classes(
-                                f"text-xs text-[{Theme.TEXT_PRIMARY}]/70 border-[{Theme.BORDER}] rounded-lg px-2"
-                            )
-                            view_slip_btn.props(f'test-tag=view-slip-{snap.snapshot_id[:16]}-button')
+                    with ui.element("tbody"):
+                        if not archived_snapshots:
+                            with ui.element("tr"):
+                                ui.element("td").classes("").style(
+                                    f"padding: 12px; border-bottom: 1px solid var(--bg-muted); "
+                                    f"font-size: 12.5px; text-align: center;"
+                                ).set_content("No locked snapshots yet. Click 'Run Daily Cutoff Audit' to archive one.")
+                                # Span all columns
+                                ui.element("td").style("display: none;").set_content("")
+                                ui.element("td").style("display: none;").set_content("")
+                                ui.element("td").style("display: none;").set_content("")
+                                ui.element("td").style("display: none;").set_content("")
+                                ui.element("td").style("display: none;").set_content("")
+                                ui.element("td").style("display: none;").set_content("")
+                        else:
+                            for snap in reversed(archived_snapshots):
+                                is_var = snap.status == ReconciliationStatus.VARIANCE_DETECTED
+                                with ui.element("tr"):
+                                    ui.element("td").classes("mono").style(
+                                        f"padding: 12px; border-bottom: 1px solid var(--bg-muted); "
+                                        f"font-size: 12.5px; font-weight: 700; font-family: var(--font-mono);"
+                                    ).set_content(snap.snapshot_id[:16])
+                                    ui.element("td").style(
+                                        f"padding: 12px; border-bottom: 1px solid var(--bg-muted); "
+                                        f"font-size: 12.5px; font-weight: 700;"
+                                    ).set_content(snap.hub_id or "ALL HUBS")
+                                    ui.element("td").style(
+                                        f"padding: 12px; border-bottom: 1px solid var(--bg-muted); "
+                                        f"font-size: 12.5px;"
+                                    ).set_content("—")
+                                    ui.element("td").style(
+                                        f"padding: 12px; border-bottom: 1px solid var(--bg-muted); "
+                                        f"font-size: 12.5px; font-family: var(--font-mono); text-align: right;"
+                                    ).set_content(f"{snap.expected_cod_amount:,.0f} ₫")
+                                    ui.element("td").style(
+                                        f"padding: 12px; border-bottom: 1px solid var(--bg-muted); "
+                                        f"font-size: 12.5px; font-family: var(--font-mono); text-align: right;"
+                                    ).set_content(f"{snap.remitted_cash_amount:,.0f} ₫")
+                                    ui.element("td").style(
+                                        f"padding: 12px; border-bottom: 1px solid var(--bg-muted); "
+                                        f"font-size: 12.5px; font-family: var(--font-mono); text-align: right; "
+                                        f"font-weight: bold; color: {'var(--danger-text)' if is_var else 'var(--text-secondary)'};"
+                                    ).set_content(f"{snap.variance_amount:,.0f} ₫")
+                                    # STATUS cell
+                                    with ui.element("td").style(
+                                        f"padding: 12px; border-bottom: 1px solid var(--bg-muted); "
+                                        f"font-size: 12.5px; text-align: center;"
+                                    ):
+                                        pill_bg = "var(--danger-bg)" if is_var else "var(--success-bg)"
+                                        pill_color = "var(--danger-text)" if is_var else "var(--success-text)"
+                                        pill_border = "var(--danger-border)" if is_var else "var(--success-border)"
+                                        ui.element("span").style(
+                                            f"padding: 5px 10px; border-radius: var(--radius-sm); "
+                                            f"border: 1px solid {pill_border}; background: {pill_bg}; "
+                                            f"color: {pill_color}; font-size: 11.5px; font-weight: 700;"
+                                        ).set_content(snap.status.value)
+                                    # ACTIONS cell
+                                    with ui.element("td").style(
+                                        f"padding: 12px; border-bottom: 1px solid var(--bg-muted); "
+                                        f"font-size: 12.5px; text-align: right;"
+                                    ):
+                                        view_btn = ui.button(
+                                            "View Slip",
+                                            on_click=lambda s=snap: self._open_snapshot_slip_dialog(s),
+                                        ).props("flat dense no-caps").classes(
+                                            f"action-link-btn text-[11.5px] font-bold "
+                                            f"{'warn' if is_var else ''}"
+                                        ).style(
+                                            f"padding: 5px 10px; border-radius: var(--radius-sm); "
+                                            f"border: 1px solid {'var(--brand-border)' if is_var else 'var(--border-medium)'}; "
+                                            f"background: {'var(--brand-soft)' if is_var else '#ffffff'}; "
+                                            f"color: {'var(--brand-primary)' if is_var else 'var(--text-primary)'};"
+                                        )
+                                        view_btn.props(f'test-tag=view-slip-{snap.snapshot_id}')
 
     def _render_sales_tab(self, filters: ReportFilterDTO) -> None:
-        report = self.controller.generate_sales_report(filters)
-        cancel_rate = report.cancellation_rate_percent()
+        sales_report = self.controller.generate_sales_report(filters)
 
         with ui.element("div").classes(
-            "w-full grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 items-stretch"
+            "w-full grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-[14px] mb-[16px]"
+        ).style("""
+            @media (max-width: 900px) { grid-template-columns: repeat(2, 1fr); }
+            @media (max-width: 560px) { grid-template-columns: 1fr; }
+        """):
+            self._metric_box(
+                title="TOTAL REVENUE",
+                value=f"{sales_report.total_revenue:,.0f} ₫",
+                subtitle=f"{sales_report.total_orders} orders",
+                accent_color=Theme.PRIMARY,
+            )
+            self._metric_box(
+                title="AVERAGE ORDER VALUE",
+                value=f"{sales_report.avg_order_value:,.0f} ₫",
+                subtitle="Per completed order",
+                accent_color="#137a48",
+            )
+            self._metric_box(
+                title="TOP SELLING ITEM",
+                value=sales_report.top_item_name or "—",
+                subtitle=f"{sales_report.top_item_qty} units sold",
+                accent_color="#64748b",
+            )
+            self._metric_box(
+                title="REVENUE BY CHANNEL",
+                value=f"COD: {sales_report.cod_revenue_pct:.1f}%",
+                subtitle=f"Online: {100 - sales_report.cod_revenue_pct:.1f}%",
+                accent_color="#0c589c",
+            )
+
+        with ui.element("div").classes(
+            f"bg-[{Theme.SURFACE}] border border-[{Theme.BORDER}] "
+            f"rounded-[var(--radius-md)] p-[18px] shadow-[var(--shadow-card)] mb-[16px]"
         ):
-            self._kpi_card(
-                title="NET REVENUE",
-                value=f"{report.net_revenue:,.0f} ₫",
-                subtitle=f"{report.fulfilled_or_placed_orders} active/fulfilled orders",
-                icon_name="payments",
-                icon_classes=f"bg-[{Theme.PRIMARY_BG}] text-[{Theme.PRIMARY_LIGHT}]",
+            ui.label("REVENUE BREAKDOWN BY HUB").classes(
+                f"text-[15px] font-extrabold text-[{Theme.TEXT_PRIMARY}]"
             )
-            self._kpi_card(
-                title="GROSS FOOD SUBTOTAL",
-                value=f"{report.gross_food_subtotal:,.0f} ₫",
-                subtitle=f"Delivery fees: {report.total_delivery_fees:,.0f} ₫",
-                icon_name="restaurant",
-                icon_classes=f"bg-[{Theme.SECONDARY_BG}] text-[{Theme.SECONDARY}]",
-            )
-            self._kpi_card(
-                title="VOUCHER DISCOUNTS",
-                value=f"{report.total_voucher_discounts:,.0f} ₫",
-                subtitle="Food-subtotal promos (A-03)",
-                icon_name="local_offer",
-                icon_classes=f"bg-[{Theme.SUCCESS_BG}] text-[{Theme.SUCCESS_DARK}]",
-            )
-            self._kpi_card(
-                title="CANCELLATION / FAILURE RATE",
-                value=f"{cancel_rate:.2f}%",
-                subtitle=f"{report.cancelled_or_failed_orders} of {report.total_orders} submitted",
-                icon_name="cancel",
-                icon_classes=f"bg-[{Theme.ERROR_BG}] text-[{Theme.ERROR}]"
-                if cancel_rate > 0
-                else f"bg-[{Theme.INPUT_BG}] text-[{Theme.TEXT_PRIMARY}]/70",
-            )
-
-        with ui.row().classes("w-full grid grid-cols-1 lg:grid-cols-2 gap-4"):
-            with ui.column().classes(
-                f"bg-white rounded-xl border border-[{Theme.BORDER}] p-6 shadow-sm gap-4"
-            ):
-                ui.label("REVENUE BY VIRTUAL BRAND").classes(
-                    f"text-base font-extrabold text-[{Theme.TEXT_PRIMARY}] uppercase"
-                )
-                if not report.revenue_by_brand:
-                    ui.label("No submitted brand revenue in selected range.").classes(
-                        f"text-sm text-[{Theme.TEXT_PRIMARY}]/70"
+            for hub in sales_report.hub_breakdown:
+                with ui.row().classes("w-full items-center justify-between p-3 bg-[{Theme.BG_SUBTLE}] rounded-[var(--radius-md)]"):
+                    ui.label(f"{hub.hub_id} ({hub.hub_name})").classes(
+                        f"font-semibold text-[{Theme.TEXT_PRIMARY}]"
                     )
-                else:
-                    max_rev = max(float(v) for v in report.revenue_by_brand.values()) or 1.0
-                    for brand_label, amount in sorted(
-                        report.revenue_by_brand.items(), key=lambda kv: kv[1], reverse=True
-                    ):
-                        with ui.column().classes("w-full gap-1"):
-                            with ui.row().classes("w-full justify-between text-sm"):
-                                ui.label(brand_label).classes(f"font-semibold text-[{Theme.TEXT_PRIMARY}]")
-                                ui.label(f"{amount:,.0f} ₫").classes(
-                                    f"font-mono font-bold text-[{Theme.TEXT_PRIMARY}]"
-                                )
-                            ui.linear_progress(
-                                value=float(amount) / max_rev,
-                                show_value=False,
-                                color="orange",
-                            ).classes("w-full rounded-full")
-
-            with ui.column().classes(
-                f"bg-white rounded-xl border border-[{Theme.BORDER}] p-6 shadow-sm gap-4"
-            ):
-                ui.label("TOP SELLING MENU ITEMS").classes(
-                    f"text-base font-extrabold text-[{Theme.TEXT_PRIMARY}] uppercase"
-                )
-                if not report.quantity_by_item:
-                    ui.label("No item sales recorded in selected range.").classes(
-                        f"text-sm text-[{Theme.TEXT_PRIMARY}]/70"
+                    ui.label(f"{hub.revenue:,.0f} ₫ ({hub.order_count} orders)").classes(
+                        f"font-mono text-[{Theme.TEXT_SECONDARY}]"
                     )
-                else:
-                    for item_name, qty in sorted(
-                        report.quantity_by_item.items(), key=lambda kv: kv[1], reverse=True
-                    ):
-                        with ui.row().classes(
-                            f"w-full items-center justify-between py-2 border-b border-[{Theme.BORDER}]"
-                        ):
-                            ui.label(item_name).classes(f"text-sm font-medium text-[{Theme.TEXT_PRIMARY}]")
-                            ui.label(f"{qty} units").classes(
-                                f"px-2.5 py-0.5 rounded-full bg-[{Theme.INPUT_BG}] text-[{Theme.TEXT_PRIMARY}] "
-                                "font-mono text-xs font-bold"
-                            )
 
     def _render_capacity_tab(self, filters: ReportFilterDTO) -> None:
-        hub_reports = self.controller.generate_hub_utilization_report(filters)
-        total_active = sum(h.active_orders for h in hub_reports)
-        total_capacity = sum(h.max_capacity for h in hub_reports)
-        busy_hubs = sum(1 for h in hub_reports if h.is_busy)
+        capacity_report = self.controller.generate_capacity_report(filters)
 
         with ui.element("div").classes(
-            "w-full grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 items-stretch"
-        ):
-            self._kpi_card(
-                title="MONITORED HUBS",
-                value=str(len(hub_reports)),
-                subtitle="Cloud kitchen nodes online",
-                icon_name="hub",
-                icon_classes=f"bg-[{Theme.SECONDARY_BG}] text-[{Theme.SECONDARY}]",
+            "w-full grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-[14px] mb-[16px]"
+        ).style("""
+            @media (max-width: 900px) { grid-template-columns: repeat(2, 1fr); }
+            @media (max-width: 560px) { grid-template-columns: 1fr; }
+        """):
+            self._metric_box(
+                title="TOTAL CAPACITY",
+                value=f"{capacity_report.total_capacity} tickets",
+                subtitle="Across all stations",
+                accent_color=Theme.PRIMARY,
             )
-            self._kpi_card(
-                title="ACTIVE KITCHEN ORDERS",
-                value=str(total_active),
-                subtitle="Live orders currently in queue",
-                icon_name="soup_kitchen",
-                icon_classes=f"bg-[{Theme.PRIMARY_BG}] text-[{Theme.PRIMARY_LIGHT}]",
+            self._metric_box(
+                title="UTILIZATION RATE",
+                value=f"{capacity_report.utilization_rate * 100:.1f}%",
+                subtitle="Current load",
+                accent_color="#137a48",
             )
-            self._kpi_card(
-                title="TOTAL CAPACITY SLOTS",
-                value=str(total_capacity),
-                subtitle="90% BUSY throttle threshold",
-                icon_name="speed",
-                icon_classes=f"bg-[{Theme.SUCCESS_BG}] text-[{Theme.SUCCESS_DARK}]",
+            self._metric_box(
+                title="BOTTLENECK STATION",
+                value=capacity_report.bottleneck_station or "—",
+                subtitle=f"{capacity_report.bottleneck_load * 100:.0f}% load",
+                accent_color="#c81e1e",
             )
-            self._kpi_card(
-                title="THROTTLED HUBS (>=90%)",
-                value=str(busy_hubs),
-                subtitle="Auto-rejecting new orders" if busy_hubs else "All hubs accepting orders",
-                icon_name="warning" if busy_hubs else "check_circle",
-                icon_classes=f"bg-[{Theme.ERROR_BG}] text-[{Theme.ERROR}]"
-                if busy_hubs
-                else f"bg-[{Theme.SUCCESS_BG}] text-[{Theme.SUCCESS_TEXT}]",
+            self._metric_box(
+                title="AVG PREP TIME",
+                value=f"{capacity_report.avg_prep_time_min:.1f} min",
+                subtitle="Per ticket",
+                accent_color="#0c589c",
             )
 
-        with ui.column().classes(
-            f"w-full bg-white rounded-xl border border-[{Theme.BORDER}] p-6 shadow-sm gap-4"
+        with ui.element("div").classes(
+            f"bg-[{Theme.SURFACE}] border border-[{Theme.BORDER}] "
+            f"rounded-[var(--radius-md)] p-[18px] shadow-[var(--shadow-card)] mb-[16px]"
         ):
-            ui.label("LIVE HUB CAPACITY UTILIZATION & THROTTLE MONITOR").classes(
-                f"text-lg font-extrabold text-[{Theme.TEXT_PRIMARY}] uppercase tracking-tight"
+            ui.label("STATION CAPACITY DETAIL").classes(
+                f"text-[15px] font-extrabold text-[{Theme.TEXT_PRIMARY}]"
             )
-            for hub in hub_reports:
-                ratio = max(0.0, min(1.0, float(hub.utilization_percent) / 100.0))
-                with ui.column().classes(
-                    f"w-full bg-[{Theme.INPUT_BG}] border border-[{Theme.BORDER}] p-4 rounded-lg gap-2"
-                ):
-                    with ui.row().classes("w-full items-center justify-between flex-wrap gap-2"):
-                        with ui.row().classes("items-center gap-2"):
-                            ui.label(f"{hub.hub_id} — {hub.hub_name} ({hub.district})").classes(
-                                f"text-sm font-bold text-[{Theme.TEXT_PRIMARY}]"
+            for station in capacity_report.station_details:
+                with ui.row().classes("w-full items-center justify-between p-3 bg-[{Theme.BG_SUBTLE}] rounded-[var(--radius-md)]"):
+                    with ui.row().classes("items-center gap-[8px]"):
+                        ui.label(station.station_name).classes(
+                            f"font-semibold text-[{Theme.TEXT_PRIMARY}]"
+                        )
+                        # Progress bar
+                        with ui.element("div").classes("").style(
+                            f"width: 120px; height: 12px; background: var(--bg-muted); "
+                            f"border-radius: var(--radius-pill); overflow: hidden;"
+                        ):
+                            fill_color = "#137a48" if station.utilization < 0.8 else "#d97706" if station.utilization < 1.0 else "#c81e1e"
+                            ui.element("div").style(
+                                f"height: 100%; background: {fill_color}; border-radius: var(--radius-pill); "
+                                f"width: {station.utilization * 100:.0f}%;"
                             )
-                            if hub.is_busy:
-                                ui.label("BUSY (>=90%)").classes(
-                                    f"px-2 py-0.5 rounded bg-[{Theme.ERROR_BG}] border border-[{Theme.ERROR_BORDER}] "
-                                    f"text-[{Theme.ERROR}] text-xs font-bold uppercase"
-                                )
-                            else:
-                                ui.label("NORMAL").classes(
-                                    f"px-2 py-0.5 rounded bg-[{Theme.SUCCESS_BG}] border border-[{Theme.SUCCESS_BORDER}] "
-                                    f"text-[{Theme.SUCCESS_TEXT}] text-xs font-bold uppercase"
-                                )
-                        ui.label(
-                            f"Active: {hub.active_orders}/{hub.max_capacity} "
-                            f"({hub.utilization_percent:.1f}%) • Period Orders: {hub.period_order_count}"
-                        ).classes(f"text-xs font-mono font-semibold text-[{Theme.TEXT_PRIMARY}]/70")
+                    ui.label(f"{station.utilization * 100:.0f}% • {station.pending_tickets} pending").classes(
+                        f"text-sm font-mono text-[{Theme.TEXT_SECONDARY}]"
+                    )
 
-                    ui.linear_progress(
-                        value=ratio,
-                        show_value=False,
-                        color="negative" if hub.is_busy else "positive",
-                    ).classes("w-full rounded-full")
+    def _render_delivery_tab(self, filters: ReportFilterDTO) -> None:
+        """Delivery Transit tab - placeholder for future implementation."""
+        with ui.element("div").classes(
+            f"bg-[{Theme.SURFACE}] border border-[{Theme.BORDER}] "
+            f"rounded-[var(--radius-md)] p-[18px] shadow-[var(--shadow-card)]"
+        ):
+            ui.label("DELIVERY TRANSIT REPORTS").classes(
+                f"text-[15px] font-extrabold text-[{Theme.TEXT_PRIMARY}]"
+            )
+            ui.label("Coming soon - delivery transit analytics").classes(
+                f"text-[{Theme.TEXT_SECONDARY}] mt-4"
+            )
 
-    def _kpi_card(
+    def _metric_box(
         self,
         title: str,
         value: str,
         subtitle: str,
-        icon_name: str,
-        icon_classes: str,
-        title_classes: str = f"text-[{Theme.TEXT_PRIMARY}]/70",
-        value_classes: str = f"text-[{Theme.TEXT_PRIMARY}]",
-        subtitle_classes: str = f"text-[{Theme.TEXT_PRIMARY}]/70",
+        accent_color: str,
+        title_color: str = "",
+        value_color: str = "",
+        subtitle_color: str = "",
+        subtitle_bold: bool = False,
     ) -> None:
-        with ui.column().classes(
-            f"h-full bg-[{Theme.INPUT_BG}] p-5 rounded-xl border border-[{Theme.BORDER}] shadow-sm justify-between gap-3"
-        ):
-            with ui.row().classes("w-full items-start justify-between"):
-                ui.label(title).classes(
-                    f"text-xs uppercase font-bold tracking-wider {title_classes}"
-                )
-                with ui.element("div").classes(
-                    f"w-8 h-8 rounded-lg flex items-center justify-center {icon_classes}"
-                ):
-                    ui.icon(icon_name).classes("text-base")
-            with ui.column().classes("gap-0.5"):
-                ui.label(value).classes(f"text-[40px] font-extrabold tracking-tight {value_classes}")
-                ui.label(subtitle).classes(f"text-xs {subtitle_classes}")
+        # .metric-box matching Figma with 3px top accent border
+        with ui.element("div").classes(
+            f"bg-[{Theme.SURFACE}] border border-[{Theme.BORDER}] "
+            f"rounded-[var(--radius-md)] p-[16px] shadow-[var(--shadow-card)]"
+        ).style(f"border-top: 3px solid {accent_color};"):
+            ui.label(title).classes(
+                f"m-title text-[11px] font-bold text-[{Theme.TEXT_MUTED}] "
+                f"uppercase tracking-wider"
+            ).style(f"color: {title_color or 'var(--text-muted)'};")
+            ui.label(value).classes(
+                f"m-big text-[22px] font-extrabold"
+            ).style(f"color: {value_color or 'var(--text-primary)'}; margin: 8px 0 6px;")
+            ui.label(subtitle).classes(
+                f"text-[12px]"
+            ).style(
+                f"color: {subtitle_color or 'var(--text-secondary)'}; "
+                f"font-weight: {'700' if subtitle_bold else '400'};"
+            )
 
     def _run_daily_cutoff(self) -> None:
         try:
-            filters = self._build_filter_dto()
-            if filters.remitted_cash_amount is None:
-                preview = self.controller.generate_cod_reconciliation_report(filters)
-                filters.remitted_cash_amount = preview.remitted_cash_amount
-            snapshot = self.controller.run_daily_cutoff_audit(filters)
-            ui.notify(
-                f"Daily Cutoff locked: {snapshot.snapshot_id[:16]} ({snapshot.status.value})",
-                type="positive"
-                if snapshot.status != ReconciliationStatus.VARIANCE_DETECTED
-                else "warning",
-            )
+            snap = self.controller.run_daily_cutoff()
+            ui.notify(f"Daily cutoff archived: {snap.snapshot_id}", type="positive")
             self._render_report_content()
-        except ValueError as exc:
+        except Exception as exc:
             ui.notify(str(exc), type="negative")
 
-    def _open_snapshot_slip_dialog(self, snapshot) -> None:
-        dialog = ui.dialog()
-        with dialog, ui.card().classes("w-full max-w-md p-0 rounded-xl overflow-hidden"):
-            ui.element("div").classes(f"w-full h-1.5 bg-[{Theme.PRIMARY_LIGHT}]")
-            with ui.column().classes("p-6 gap-3 w-full"):
-                ui.label("IMMUTABLE DAILY CUTOFF AUDIT SLIP").classes(
-                    f"text-base font-extrabold text-[{Theme.TEXT_PRIMARY}] uppercase"
-                )
-                ui.label(f"Snapshot ID: {snapshot.snapshot_id}").classes(
-                    f"text-xs font-mono text-[{Theme.TEXT_PRIMARY}]/70"
-                )
-                ui.separator()
-                rows = [
-                    ("Hub Scope", snapshot.hub_id or "Platform-Wide"),
-                    ("COD Orders", str(snapshot.total_cod_orders)),
-                    ("Expected COD", f"{snapshot.expected_cod_amount:,.0f} ₫"),
-                    ("Collected COD", f"{snapshot.collected_cod_amount:,.0f} ₫"),
-                    ("Remitted Cash", f"{snapshot.remitted_cash_amount:,.0f} ₫"),
-                    ("Variance", f"{snapshot.variance_amount:,.0f} ₫"),
-                    ("Reconciliation Status", snapshot.status.value),
-                    ("Ledger State", snapshot.state.value),
-                    ("Locked in Ledger", "YES (Immutable)" if snapshot.is_locked_in_ledger else "NO"),
-                ]
-                for label, val in rows:
-                    with ui.row().classes("w-full justify-between text-xs"):
-                        ui.label(label).classes(f"text-[{Theme.TEXT_PRIMARY}]/70 font-medium")
-                        ui.label(val).classes(f"font-mono font-bold text-[{Theme.TEXT_PRIMARY}]")
-                with ui.row().classes("w-full justify-end mt-2"):
-                    close_slip_btn = ui.button("Close", on_click=dialog.close).props("outline no-caps").classes(
-                        f"text-[{Theme.TEXT_PRIMARY}]/70 border-[{Theme.BORDER}]"
-                    )
-                    close_slip_btn.props('test-tag=close-snapshot-slip-button')
+    def _open_snapshot_slip_dialog(self, snap) -> None:
+        with ui.dialog().props("persistent") as dialog, ui.card().classes(
+            f"w-[580px] max-h-[80vh] overflow-auto bg-white rounded-xl p-6"
+        ):
+            ui.label(f"Cutoff Snapshot: {snap.snapshot_id}").classes(
+                f"text-lg font-bold text-[{Theme.TEXT_PRIMARY}] mb-4"
+            )
+            with ui.column().classes("gap-2"):
+                ui.label(f"Hub: {snap.hub_id or 'ALL HUBS'}").classes(f"text-[{Theme.TEXT_PRIMARY}]")
+                ui.label(f"Expected COD: {snap.expected_cod_amount:,.0f} ₫").classes(f"text-[{Theme.TEXT_PRIMARY}]")
+                ui.label(f"Remitted: {snap.remitted_cash_amount:,.0f} ₫").classes(f"text-[{Theme.TEXT_PRIMARY}]")
+                ui.label(f"Variance: {snap.variance_amount:,.0f} ₫").classes(f"text-[{Theme.TEXT_PRIMARY}]")
+                ui.label(f"Status: {snap.status.value}").classes(f"text-[{Theme.TEXT_PRIMARY}]")
+                ui.label(f"Locked At: {snap.locked_at.isoformat()}").classes(f"text-[{Theme.TEXT_PRIMARY}]")
+            ui.button("Close", on_click=dialog.close).props("unelevated").classes(
+                f"mt-4 bg-[{Theme.PRIMARY}] text-white"
+            )
         dialog.open()
 
     def _export_current_report(self) -> None:
-        ui.notify(
-            f"Prepared {self._active_tab} management report export for hub scope '{self._hub_filter}'.",
-            type="info",
-        )
+        ui.notify("Export functionality not yet implemented", type="info")

@@ -5,6 +5,23 @@ from nicegui import ui, app
 
 from src.presentation.access_control_policy import AccessControlPolicy
 from src.presentation.components.layout import Layout
+from src.presentation.components.theme import Theme
+
+# Global Figma theme (figma/assets/common.css): Quasar palette + page background/font tokens
+app.colors(
+    primary=Theme.PRIMARY,
+    secondary=Theme.INFO,
+    positive=Theme.SUCCESS,
+    negative=Theme.DANGER,
+    warning=Theme.WARNING,
+    info=Theme.INFO,
+)
+ui.add_css(
+    f'''
+    body {{ background: {Theme.BACKGROUND}; color: {Theme.TEXT_PRIMARY}; font-family: {Theme.FONT_SANS}; }}
+    ''',
+    shared=True,
+)
 from src.presentation.components.ui_components import Alert
 from src.presentation.pages.access_denied_page import AccessDeniedPage
 from src.presentation.pages.home_page import HomePage

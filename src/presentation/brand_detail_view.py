@@ -355,7 +355,12 @@ class BrandDetailView:
                                     ).classes("text-emerald-700")
 
                     with ui.row().classes("w-full gap-3 flex-wrap text-xs"):
-                        ui.label(item.station_type.value).classes(
+                        station_str = (
+                            item.station_type.value
+                            if hasattr(item.station_type, "value")
+                            else str(item.station_type)
+                        )
+                        ui.label(station_str).classes(
                             f"px-2.5 py-0.5 rounded bg-[{Theme.BG_SECONDARY_LIGHT}]/40 border border-[{Theme.SECONDARY}]/20 "
                             f"text-[{Theme.SECONDARY}] font-mono font-bold"
                         )
@@ -368,13 +373,13 @@ class BrandDetailView:
                     f"w-full px-5 py-3.5 items-center border-b border-[{Theme.BORDER}] {row_cls} hidden lg:flex"
                 ):
                     with ui.column().classes("flex-1 min-w-[240px] gap-0"):
-                        ui.label(item.item_name).classes("text-sm font-bold text-[{Theme.TEXT_PRIMARY}]")
+                        ui.label(item.item_name).classes(f"text-sm font-bold text-[{Theme.TEXT_PRIMARY}]")
                         ui.label(item.item_description or "No description").classes(
                             f"text-xs text-[{Theme.TEXT_PRIMARY}]/70"
                         )
 
                     with ui.row().classes("w-28 justify-center"):
-                        ui.label(item.station_type.value).classes(
+                        ui.label(station_str).classes(
                             f"px-2.5 py-0.5 rounded bg-[{Theme.BG_SECONDARY_LIGHT}]/40 border border-[{Theme.SECONDARY}]/20 "
                             f"text-[{Theme.SECONDARY}] text-xs font-mono font-bold"
                         )
@@ -575,9 +580,14 @@ class BrandDetailView:
                 ).props("outlined dense rows=2").classes("w-full")
                 desc_in.props('test-tag=edit-item-description-input')
                 with ui.row().classes("w-full gap-3"):
+                    current_station = (
+                        item.station_type.value
+                        if hasattr(item.station_type, "value")
+                        else str(item.station_type)
+                    )
                     station_in = ui.select(
                         options=[s.value for s in StationType],
-                        value=item.station_type.value,
+                        value=current_station,
                         label="Kitchen Station *",
                     ).props("outlined dense").classes("flex-1")
                     station_in.props('test-tag=edit-item-station-select')
@@ -602,7 +612,7 @@ class BrandDetailView:
                         item.item_id,
                         name_in.value or "",
                         desc_in.value or "",
-                        station_in.value or item.station_type.value,
+                        station_in.value or current_station,
                         price_in.value or 0,
                     ),
                 ).props("unelevated no-caps color=deep-orange-9").classes(
