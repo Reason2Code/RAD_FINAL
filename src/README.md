@@ -27,12 +27,32 @@ Tác giả: **Nguyễn Việt Anh — 524H0003** · Customer Experience Lead · 
 
 | Layer | File | Class |
 | --- | --- | --- |
-| Presentation | `presentation/registration_view.py` | `RegistrationView` |
-| Presentation | `presentation/checkout_view.py` | `CheckoutView` |
+| Presentation | `presentation/pages/registration_page.py` | `RegistrationPage` |
+| Presentation | `presentation/pages/checkout_page.py` | `CheckoutPage` |
+| Presentation | `presentation/pages/kitchen_page.py` | `KitchenPage` |
+| Presentation | `presentation/pages/shipper_page.py` | `ShipperPage` |
+| Presentation | `presentation/pages/catalog_page.py` | `CatalogPage` |
+| Presentation | `presentation/pages/brand_detail_page.py` | `BrandDetailPage` |
+| Presentation | `presentation/pages/reporting_page.py` | `ReportingPage` |
+| Presentation | `presentation/pages/home_page.py` | `HomePage` |
+| Presentation | `presentation/pages/login_page.py` | `LoginPage` |
+| Presentation | `presentation/pages/access_denied_page.py` | `AccessDeniedPage` |
+| Presentation | `presentation/components/layout.py` | `Layout` |
+| Presentation | `presentation/components/ui_components.py` | `Theme`, `Card`, `Form`, `FormField`, `Alert`, `DecorativeBackdrop` |
+| Presentation | `presentation/bootstrap.py` | `DemoMaps`, `DemoPaymentGateway`, `DemoOTP`, `seed_data` |
 | Controller | `controllers/customer_controller.py` | `CustomerAccountController` |
 | Controller | `controllers/order_controller.py` | `OrderPlacementController` |
+| Controller | `controllers/kitchen_controller.py` | `KitchenOrderController` |
+| Controller | `controllers/delivery_controller.py` | `ShipperDeliveryController` |
+| Controller | `controllers/menu_catalog_controller.py` | `MenuCatalogController` |
+| Controller | `controllers/management_report_controller.py` | `ManagementReportController` |
 | Domain service | `domain/services/customer_service.py` | `CustomerService` |
 | Domain service | `domain/services/order_service.py` | `OrderPlacementService` |
+| Domain service | `domain/services/kitchen_service.py` | `KitchenFulfillmentService` |
+| Domain service | `domain/services/cash_ledger_service.py` | `CashLedgerService` |
+| Domain service | `domain/services/delivery_service.py` | `DeliveryDispatchService` |
+| Domain service | `domain/services/catalog_service.py` | `CatalogService` |
+| Domain service | `domain/services/report_analytics_service.py` | `ReportAnalyticsService` |
 | Entity base | `domain/entities/customer_account.py` | `CustomerAccount(ABC)` |
 | Entity subclass | `domain/entities/local_customer.py` | `LocalCustomer` |
 | Aggregate | `domain/entities/order_aggregate.py` | `Order` |
@@ -44,7 +64,6 @@ Tác giả: **Nguyễn Việt Anh — 524H0003** · Customer Experience Lead · 
 ### 1.3. Ngoại lệ hiện hữu — không mở rộng thêm
 
 - `domain/entities/money.py`: hàm `money()` và các hằng số ở module level.
-- `presentation/demo.py`: `main()`, `seed_data()` và ba adapter class trong cùng một file.
 
 Khi chạm vào các file này, hãy tách tiếp theo nguyên tắc 1.1.
 
@@ -52,7 +71,7 @@ Khi chạm vào các file này, hãy tách tiếp theo nguyên tắc 1.1.
 
 ## 2. Ràng buộc 2 — Giao diện bằng NiceGUI
 
-- Mọi view mới trong `presentation/` phải là **class**, giữ nguyên hợp đồng với Controller như `RegistrationView` / `CheckoutView`, nhưng dùng NiceGUI thay vì CLI.
+- Mọi view mới trong `presentation/` phải là **class**, giữ nguyên hợp đồng với Controller như `RegistrationPage` / `CheckoutPage`, nhưng dùng NiceGUI thay vì CLI.
 - Dùng `from nicegui import ui` và các thành phần `ui.*` (`ui.label`, `ui.input`, `ui.button`, `ui.table`, `ui.dialog`, ...). **Không dùng `print()` / `input()` cho UI.**
 - Không dùng template Django/Jinja, không dùng file HTML tĩnh. Các thư mục `presentation/templates/` và `presentation/static/` hiện chỉ chứa `.gitkeep` — giữ làm placeholder, không dùng làm UI.
 - Không đưa logic nghiệp vụ vào view. View chỉ gọi Controller → Domain Service → Repository.
@@ -61,11 +80,11 @@ Khi chạm vào các file này, hãy tách tiếp theo nguyên tắc 1.1.
 
 ```bash
 .venv/bin/pip install nicegui
-.venv/bin/python -m src.presentation.demo   # demo CLI hiện tại (legacy)
+.venv/bin/python -m src.presentation.app   # Unified 6-UC NiceGUI app on port 8093
 ```
 
 > [!NOTE]
-> `registration_view.py` và `checkout_view.py` hiện là CLI prototype, được giữ lại để chạy demo và test. Khi migrate sang NiceGUI, giữ nguyên tên class và cách Controller gọi vào.
+> Legacy CLI prototype views (`registration_view.py`, `checkout_view.py`, `address_management_view.py`) have been retired. The unified app uses NiceGUI pages in `presentation/pages/`.
 
 ### 2.2. Skeleton view NiceGUI (tham khảo — chưa thêm vào code)
 
@@ -96,6 +115,42 @@ class RegistrationPage:
         except ValueError as exc:
             ui.notify(str(exc), type="negative")
 ```
+
+---
+
+## 3. Unified Application Architecture
+
+### 3.1. Single Entry Point
+
+All 6 Use Cases are consolidated into **one unified NiceGUI application** at `src/presentation/app.py`:
+
+| UC | Route | Page Class |
+| --- | --- | --- |
+| UC1 Register Customer | `/register` | `RegistrationPage` |
+| UC3 Place Order | `/checkout` | `CheckoutPage` |
+| UC8 Prepare Order (KDS) | `/kitchen` | `KitchenPage` |
+| UC10 Deliver Order COD | `/shipper` | `ShipperPage` |
+| UC14 Manage Brands Catalog | `/catalog` | `CatalogPage` |
+| UC16 Produce Management Reports | `/reports` | `ReportingPage` |
+
+### 3.2. Shared Infrastructure
+
+- **Bootstrap Module** (`presentation/bootstrap.py`): Shared demo adapters (`DemoMaps`, `DemoPaymentGateway`, `DemoOTP`) and unified `seed_data()` function.
+- **Theme Design Tokens** (`presentation/components/ui_components.py`): Centralized `Theme` class with all color, spacing, typography, and radius constants. All views use `Theme.*` constants instead of hardcoded hex colors.
+- **Decorative Backdrop** (`presentation/components/ui_components.py`): Reusable `DecorativeBackdrop.create()` for consistent page backgrounds.
+- **Layout Component** (`presentation/components/layout.py`): Shared `Layout` with RBAC-aware navigation drawer and top bar.
+- **RBAC System**: `AccessControlPolicy`, `RoleAuthManager`, `SessionManager` with per-client token storage via `app.storage.user`.
+
+### 3.3. Legacy Shim Entry Points
+
+The following files are thin shims that delegate to the unified app:
+
+- `presentation/nicegui_app.py`
+- `presentation/fulfillment_app.py`
+- `presentation/platform_management_app.py`
+- `presentation/demo.py`
+
+All run on port **8093** with the same `storage_secret`.
 
 ---
 

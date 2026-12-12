@@ -1,0 +1,29 @@
+# Core dependencies
+nicegui==4.1.0
+fastapi==0.165.1
+uvicorn==0.48.0
+starlette==1.10.0
+
+# Data & validation
+pydantic==2.13.4
+pydantic-settings==2.14.1
+pydantic-extra-types==2.11.1
+email-validator==2.4.0
+
+# Database (if needed)
+sqlalchemy==2.1.9
+aiosqlite==0.22.1
+alembic==1.20.1
+
+# Utilities
+python-dotenv==1.2.2
+python-dateutil==2.9.0.post0
+
+# Testing
+pytest==9.2.0
+pytest-asyncio==1.5.0
+pytest-cov==7.1.0
+
+# Code quality
+ruff==0.17.6
+mypy==2.4.1
